@@ -43,21 +43,22 @@ def write_json(document: dict, path: str | Path) -> Path:
 def save_project(inputs: DesignInputs, path: str | Path, *, loop_settings: dict | None = None,
                  selected_device: dict | None = None, corner_request: dict | None = None,
                  parameter_suggestion: dict | None = None, loop_request: dict | None = None,
-                 synchronous_buck_devices: dict | None = None) -> Path:
+                 synchronous_buck_devices: dict | None = None, switch_devices: dict | None = None) -> Path:
     return write_json(project_document(inputs, loop_settings=loop_settings,
         selected_device=selected_device, corner_request=corner_request,
         parameter_suggestion=parameter_suggestion, loop_request=loop_request,
-        synchronous_buck_devices=synchronous_buck_devices), path)
+        synchronous_buck_devices=synchronous_buck_devices, switch_devices=switch_devices), path)
 
 
 def project_document(inputs: DesignInputs, *, loop_settings: dict | None = None,
                      selected_device: dict | None = None, corner_request: dict | None = None,
                      parameter_suggestion: dict | None = None, loop_request: dict | None = None,
-                     synchronous_buck_devices: dict | None = None, cancelled=None) -> dict:
+                     synchronous_buck_devices: dict | None = None, switch_devices: dict | None = None, cancelled=None) -> dict:
     """Validate a snapshot without writing, so expensive checks can run off the UI thread."""
     result = calculate_stage(inputs, cancelled=cancelled)
     synchronous_buck_devices = _validate_synchronous_buck_record(
         result, synchronous_buck_devices, selected_device)
+    switch_devices = _validate_switch_record(result, switch_devices, selected_device)
     if loop_settings is not None:
         loop_settings = _canonical_loop_settings(inputs, loop_settings)
     if loop_request is not None:
@@ -71,15 +72,20 @@ def project_document(inputs: DesignInputs, *, loop_settings: dict | None = None,
         parameter_suggestion=validate_suggestion_record(parameter_suggestion, result)
     if cancelled and cancelled():
         raise InterruptedError("Project save cancelled")
+    serialized_inputs = asdict(inputs)
+    for key in ("four_switch_options", "active_clamp_options"):
+        if serialized_inputs[key] is None:
+            del serialized_inputs[key]
     return {
         "schema": SCHEMA, "schema_version": SCHEMA_VERSION,
         "toolkit_version": __version__, "model_revision": MODEL_REVISION,
-        "saved_at": datetime.now(timezone.utc).isoformat(), "inputs": asdict(inputs),
+        "saved_at": datetime.now(timezone.utc).isoformat(), "inputs": serialized_inputs,
         "result_identity": result.design_id,
         "result_policy": "Historical identity only; always recompute on restore",
         "loop_settings": loop_settings, "selected_device": selected_device, "corner_request": corner_request,
         "parameter_suggestion": parameter_suggestion, "loop_request": loop_request,
         **({"synchronous_buck_devices": synchronous_buck_devices} if result.topology_id == "T22" else {}),
+        **({"switch_devices": switch_devices} if result.topology_id in {"T23", "T24"} else {}),
     }
 
 
@@ -115,6 +121,9 @@ def read_project(path: str | Path, *, cancelled=None) -> tuple[DesignInputs, dic
         result, document.get("synchronous_buck_devices"), document.get("selected_device"))
     if result.topology_id == "T22":
         document["synchronous_buck_devices"] = synchronous_devices
+    switch_devices = _validate_switch_record(result, document.get("switch_devices"), document.get("selected_device"))
+    if result.topology_id in {"T23", "T24"}:
+        document["switch_devices"] = switch_devices
     suggestion = document.get("parameter_suggestion")
     if suggestion is not None:
         from .suggestions import validate_suggestion_record
@@ -146,6 +155,20 @@ def _validate_synchronous_buck_record(result, record, selected_device=None):
     canonical = validate_synchronous_buck_devices(record)
     # Reject impossible operating-condition estimates before replacing a project.
     assess_synchronous_buck(result, canonical)
+    return canonical
+
+
+def _validate_switch_record(result, record, selected_device=None):
+    """New independent switch records never change legacy device semantics."""
+    if result.topology_id not in {"T23", "T24"}:
+        if record is not None:
+            raise ValueError("Independent switch_devices require topology T23 or T24")
+        return None
+    if selected_device is not None:
+        raise ValueError("T23/T24 require independent switch_devices, not legacy selected_device")
+    from .multi_switch_losses import assess_switch_devices, validate_switch_devices
+    canonical = validate_switch_devices(record, result.topology_id)
+    assess_switch_devices(result, canonical)
     return canonical
 
 

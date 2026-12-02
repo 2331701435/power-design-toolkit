@@ -1,5 +1,15 @@
 # Power Stage Designer feature matrix
 
+## Independent four-switch Buck-Boost and active-clamp flyback (T23/T24)
+
+T23 adds explicit buck, boost and two-state buck-boost modulation with four
+independent switch records. T24 adds a finite-leakage, finite-clamp-capacitor
+three-interval complementary active-clamp flyback model. Both provide signed
+branch waveforms, full-cycle stress, referenced channel-loss estimates,
+project restore and current HTML reports. Neither supplies a new analog-loop
+model or hardware/soft-switching qualification. See [T23](T23_FOUR_SWITCH_BUCK_BOOST.md),
+[T24](T24_ACTIVE_CLAMP_FLYBACK.md), and the [review and validation record](TOPOLOGY_EXPANSION_REVIEW.md).
+
 ## Independent synchronous Buck (T22)
 
 T22 adds ideal positive-current CCM with two selectable switch waveforms, full-period stress, independent device snapshots, conditional datasheet loss estimates, project replay and HTML delivery. T01 and its legacy project identities are retained. Missing losses remain unknown; low-side commutation, full efficiency, new control-loop synthesis and hardware qualification are outside this increment. See [T22 scope and examples](T22_SYNCHRONOUS_BUCK.md).

@@ -57,6 +57,9 @@ from .topologies import all_topologies, calculate_stage, supported_topologies
 PRESETS = {
     "T01": DesignInputs("T01", 12, 5, 3, 100e3, 47e-6),
     "T22": DesignInputs("T22", 12, 5, 3, 100e3, 47e-6, mode="ccm"),
+    "T23": DesignInputs("T23", 12, 5, 3, 100e3, 47e-6, mode="ccm"),
+    "T24": DesignInputs("T24", 12, 5, 3, 100e3, 47e-6, leakage_inductance_h=1e-6,
+                        active_clamp_options={"clamp_capacitance_f":10e-6}),
     "T02": DesignInputs("T02", 24, 48, 2, 100e3, 100e-6),
     "T09": DesignInputs("T09", 48, 12, 1, 100e3, 1e-3, turns_ratio_np_ns=4),
 }
@@ -144,6 +147,7 @@ class PowerStageMainWindow(QMainWindow):
         self._stage_edit_pending=False;self._loop_edit_pending=False
         self._exact_inputs = {}; self._exact_loop = {}; self._exact_comp = {}; self._hidden_comp = {}
         self._exact_topology=None;self._exact_mode=None;self._exact_loop_request={};self._loop_live=False
+        self._exact_new_options={}
         self._open_debounce=(False,False)
         self._active_open_token=None;self._open_cancel_event=None
         self._loop_generation=0;self._jobs={};self._cancel_events=[];self._synthesis_events=[];self._closing=False;self._restore_corner_request_pending=False
@@ -167,6 +171,7 @@ class PowerStageMainWindow(QMainWindow):
         self.status=QLabel("输入参数以开始计算"); self.status.setWordWrap(True); root.addWidget(self.status)
         splitter=QSplitter();root.addWidget(splitter,1)
         left=QWidget();form=QFormLayout(left);self._input_form=form
+        form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapLongRows)
         self.topology_combo=QComboBox();self.topology_combo.setObjectName("psd_topology")
         for key,name in all_topologies().items():
             self.topology_combo.addItem(f"{name}"+("（既有LLC工作区）" if key in {"T20","T21"} else "（待接入）" if key not in supported_topologies() else ""),key)
@@ -188,6 +193,18 @@ class PowerStageMainWindow(QMainWindow):
         self.mode_combo.addItem("要求边界模式 BCM","bcm");form.addRow("导通模式",self.mode_combo)
         self.mode_combo.currentIndexChanged.connect(self._mode_changed)
         self.topology_combo.currentIndexChanged.connect(self._topology_changed)
+        self.four_switch_modulation=QComboBox()
+        for text,value in (("自动：降压 / 升压 / 等压双PWM","auto"),("降压：输入桥PWM","buck"),
+                           ("升压：输出桥PWM","boost"),("双PWM：两桥交替储能 / 传能","buck_boost")):
+            self.four_switch_modulation.addItem(text,value)
+        self.four_switch_modulation.setObjectName("psd_four_switch_modulation")
+        self.four_switch_modulation.currentIndexChanged.connect(lambda:self._new_option_changed("four_switch_options"))
+        form.addRow("四开关调制策略",self.four_switch_modulation)
+        self.clamp_capacitance=_number(10e3,minimum=1e-9)
+        self.clamp_capacitance.setObjectName("psd_clamp_capacitance_nf")
+        self.clamp_capacitance.valueChanged.connect(lambda:self._new_option_changed("active_clamp_options"))
+        form.addRow("钳位电容 Cclamp / nF",self.clamp_capacitance)
+        self.topology_scope=QLabel();self.topology_scope.setWordWrap(True);form.addRow(self.topology_scope)
         self.device_combo=QComboBox();self.device_combo.addItem("未指定器件",None)
         seen=set()
         for device in self.database.primary+self.database.sr:
@@ -243,13 +260,19 @@ class PowerStageMainWindow(QMainWindow):
         self.synchronous_buck_editor=SynchronousBuckDeviceWidget()
         self.synchronous_buck_editor.changed.connect(self._synchronous_buck_devices_changed)
         self.synchronous_buck_tab_index=self.tabs.addTab(self.synchronous_buck_editor,"双开关 · 数据手册损耗")
+        from .multi_switch_gui import MultiSwitchDeviceWidget
+        self.multi_switch_editor=MultiSwitchDeviceWidget()
+        self.multi_switch_editor.changed.connect(self._synchronous_buck_devices_changed)
+        self.multi_switch_tab_index=self.tabs.addTab(self.multi_switch_editor,"多开关 · 数据手册损耗")
         self._suggestion_editors=(self.suggestion_ripple,self.suggestion_duty,self.suggestion_second,
                                   self.suggestion_magnetizing,self.suggestion_reflected)
         self._loop_editors=(*self.loop_widgets.values(),*self.comp_widgets.values())
         self._loop_request_editors=(self.target_fc,self.target_pm)
-        for box in (*self.input_widgets.values(),*self.advanced_model.findChildren(QAbstractSpinBox),
+        for box in (*self.input_widgets.values(),self.clamp_capacitance,*self.advanced_model.findChildren(QAbstractSpinBox),
                     *self._suggestion_editors,*self._loop_editors,*self._loop_request_editors):
             box.installEventFilter(self)
+        self.clamp_capacitance.lineEdit().textEdited.connect(self._clamp_text_edited)
+        self.clamp_capacitance.editingFinished.connect(lambda:self._numeric_edit_finished(self.clamp_capacitance))
         for key,box in self.input_widgets.items():
             box.lineEdit().textEdited.connect(lambda _text,box=box,key=key:self._stage_text_edited(box,key))
             box.editingFinished.connect(lambda box=box:self._numeric_edit_finished(box))
@@ -319,6 +342,7 @@ class PowerStageMainWindow(QMainWindow):
 
     def _stage_editors(self):
         editors=list(self.input_widgets.values())
+        if self.topology_combo.currentData()=="T24":editors.append(self.clamp_capacitance)
         if self.advanced_model.enabled.isChecked():
             group={"T05":self.advanced_model.t05,"T11":self.advanced_model.qr,
                    "T18":self.advanced_model.psfb}.get(self.topology_combo.currentData())
@@ -341,7 +365,7 @@ class PowerStageMainWindow(QMainWindow):
             if ("stage",self._generation) in self._jobs:
                 self.status.setText("当前输入正在计算；本次操作尚未执行，请在计算完成后重试。")
             return False
-        if include_loop and self.topology_combo.currentData()!="T22":
+        if include_loop and self.topology_combo.currentData() not in {"T22","T23","T24"}:
             if not self._commit_numeric_edits((*self._loop_editors,*self._loop_request_editors)):return False
             if self._loop_timer.isActive() or self._loop_edit_pending:self.analyze_loop()
         return True
@@ -349,8 +373,13 @@ class PowerStageMainWindow(QMainWindow):
     def _topology_changed(self):
         if not self._loading:
             self._exact_topology=None
-            if self.topology_combo.currentData()=="T22":self._loop_live=False
+            self._exact_new_options.clear()
+            if self.topology_combo.currentData() in {"T22","T23","T24"}:self._loop_live=False
             if hasattr(self,"synchronous_buck_editor"):self.synchronous_buck_editor.restore(None)
+            if hasattr(self,"multi_switch_editor"):
+                if self.topology_combo.currentData() in {"T23","T24"}:
+                    self.multi_switch_editor.set_topology(self.topology_combo.currentData())
+                self.multi_switch_editor.restore(None)
         # A separate-Lm target belongs to its topology, never a hidden carryover.
         self.suggestion_magnetizing.setValue(0)
         self._update_input_visibility();self.invalidate(); self.schematic.topology_id=self.topology_combo.currentData();self.schematic.device_keys=frozenset();self.schematic.refresh()
@@ -365,29 +394,62 @@ class PowerStageMainWindow(QMainWindow):
         is_llc=topology in {"T20","T21"}
         for box in self.input_widgets.values():self._input_form.setRowVisible(box,not is_llc)
         for widget in (self.mode_combo,self.device_combo,self.device_status,self.preset_button):self._input_form.setRowVisible(widget,not is_llc)
-        applicable={"turns_ratio_np_ns": {"T04","T09","T10","T11","T12","T13","T14","T15","T16","T17","T18"},
+        applicable={"turns_ratio_np_ns": {"T04","T09","T10","T11","T12","T13","T14","T15","T16","T17","T18","T24"},
             "secondary_inductance_h":{"T06","T07","T08","T19"},"transfer_capacitance_f":{"T06","T07","T08","T12","T15","T19"},
             "magnetizing_inductance_h":{"T12","T13","T14","T15","T16","T17","T18"},
-            "reset_turns_ratio_np_nr":{"T13"},"resonant_capacitance_f":{"T11"},"dead_time_s":{"T11","T12","T18","T22"},"leakage_inductance_h":{"T04","T18"},"primary_capacitance_f":{"T04"},"primary_output_current_a":{"T04"}}
+            "reset_turns_ratio_np_nr":{"T13"},"resonant_capacitance_f":{"T11"},"dead_time_s":{"T11","T12","T18","T22","T23","T24"},"leakage_inductance_h":{"T04","T18","T24"},"primary_capacitance_f":{"T04"},"primary_output_current_a":{"T04"}}
         for key,allowed in applicable.items():self._input_form.setRowVisible(self.input_widgets[key],not is_llc and topology in allowed)
         if hasattr(self,"synchronous_buck_editor"):
             self.tabs.setTabVisible(self.synchronous_buck_tab_index,topology=="T22")
-            self.tabs.setTabEnabled(self.tabs.indexOf(self.loop_tab),topology!="T22")
-            self.tabs.setTabEnabled(self.tabs.indexOf(self.suggestion_tab),topology!="T22")
-        if topology=="T22":
+            self.tabs.setTabEnabled(self.tabs.indexOf(self.loop_tab),topology not in {"T22","T23","T24"})
+            self.tabs.setTabEnabled(self.tabs.indexOf(self.suggestion_tab),topology not in {"T22","T23","T24"})
+        if hasattr(self,"multi_switch_editor"):
+            if topology in {"T23","T24"}:self.multi_switch_editor.set_topology(topology)
+            self.tabs.setTabVisible(self.multi_switch_tab_index,topology in {"T23","T24"})
+        self._input_form.setRowVisible(self.four_switch_modulation,topology=="T23")
+        self._input_form.setRowVisible(self.clamp_capacitance,topology=="T24")
+        self._input_form.setRowVisible(self.topology_scope,topology in {"T22","T23","T24"})
+        self.topology_scope.setText({
+            "T22":"严格正电流 CCM；只接受零死区、零压降。",
+            "T23":"严格正电流 CCM，零死区、零压降。自动等压时使用双PWM；不代表控制器连续过渡区。",
+            "T24":"互补有源钳位的周期稳态模型：需 Lm、原边漏感和钳位电容。零死区、零压降；不自动宣称 ZVS。"
+        }.get(topology,""))
+        if topology in {"T22","T23","T24"}:
             self._input_form.setRowVisible(self.device_combo,False)
             self._input_form.setRowVisible(self.device_status,False)
         self.llc_button.setVisible(topology in {"T20","T21"})
         if hasattr(self,"suggestion_tab"):self._update_suggestion_visibility()
         self._input_form.labelForField(self.input_widgets["fsw_hz"]).setText("最大开关频率 / kHz" if topology=="T11" else "开关频率 / kHz")
-        main_inductance_label=("原边励磁电感 Lm / µH" if topology in {"T04","T09","T10","T11"}
+        main_inductance_label=("原边励磁电感 Lm / µH" if topology in {"T04","T09","T10","T11","T24"}
             else "输出电感 Lo / µH" if topology in {"T12","T13","T14","T15","T16","T17","T18"}
             else "第一相电感 L1 / µH" if topology=="T19" else "电感 L1 / µH")
         self._input_form.labelForField(self.input_widgets["inductance_h"]).setText(main_inductance_label)
+        self._input_form.labelForField(self.input_widgets["leakage_inductance_h"]).setText(
+            "原边漏感 Llk / µH" if topology=="T24" else "漏感 / µH（T04副边/T18原边）")
 
     def _numeric_input_changed(self, key):
         if not self._loading:self._exact_inputs.pop(key,None)
         self.invalidate()
+
+    def _new_option_changed(self,key):
+        if not self._loading:self._exact_new_options.pop(key,None)
+        self.invalidate()
+
+    def _clamp_text_edited(self,*_):
+        if not self._loading:self._exact_new_options.pop("active_clamp_options",None)
+        self._stage_text_edited(self.clamp_capacitance)
+
+    def _new_topology_options(self):
+        topology=self.topology_combo.currentData()
+        if topology=="T23":
+            from .four_switch_buck_boost import FourSwitchOptions
+            return {"four_switch_options":self._exact_new_options.get("four_switch_options",
+                FourSwitchOptions(modulation=self.four_switch_modulation.currentData()))}
+        if topology=="T24":
+            from .active_clamp_flyback import ActiveClampOptions
+            return {"active_clamp_options":self._exact_new_options.get("active_clamp_options",
+                ActiveClampOptions(clamp_capacitance_f=self.clamp_capacitance.value()*1e-9))}
+        return {}
 
     def current_inputs(self):
         values={key:self._exact_inputs.get(key,box.value()/scale) for key,_,scale,_ in INPUT_FIELDS for box in [self.input_widgets[key]]}
@@ -395,7 +457,7 @@ class PowerStageMainWindow(QMainWindow):
             if values[key]==0:values[key]=None
         if values["primary_output_current_a"]==-1:values["primary_output_current_a"]=None
         return DesignInputs(topology=self._exact_topology or self.topology_combo.currentData(),
-            mode=self._exact_mode or self.mode_combo.currentData(),**values,**self.advanced_model.options())
+            mode=self._exact_mode or self.mode_combo.currentData(),**values,**self.advanced_model.options(),**self._new_topology_options())
 
     def set_inputs(self, inputs):
         from .topologies import _topology_id
@@ -410,6 +472,11 @@ class PowerStageMainWindow(QMainWindow):
             self.mode_combo.setCurrentIndex(mode_index)
             self._exact_inputs={key:getattr(inputs,key) for key,_,_,_ in INPUT_FIELDS}
             self._exact_topology=inputs.topology;self._exact_mode=inputs.mode
+            four=getattr(inputs,"four_switch_options",None)
+            clamp=getattr(inputs,"active_clamp_options",None)
+            self.four_switch_modulation.setCurrentIndex(self.four_switch_modulation.findData(four.modulation if four else "auto"))
+            self.clamp_capacitance.setValue((clamp.clamp_capacitance_f if clamp else 10e-6)*1e9)
+            self._exact_new_options={"four_switch_options":four,"active_clamp_options":clamp}
             # Display identity is canonical; raw accepted aliases remain in the
             # exact input snapshot. An alias must not look like a topology switch
             # to the advanced editor and silently disable its physical model.
@@ -436,6 +503,7 @@ class PowerStageMainWindow(QMainWindow):
             # guessed operating point is used when there is no known example.
             self.status.setText("此拓扑尚无参考工况，请按模型范围输入参数。");return
         if topology=="T22":self.synchronous_buck_editor.restore(None)
+        if topology in {"T23","T24"}:self.multi_switch_editor.restore(None)
         self.set_inputs(preset)
 
     def invalidate(self, *_):
@@ -449,6 +517,7 @@ class PowerStageMainWindow(QMainWindow):
         for event in self._cancel_events:event.set()
         self.result=None;self.loop_result=None;self._loop_settings=None
         if hasattr(self,"synchronous_buck_editor"):self.synchronous_buck_editor.clear_result()
+        if hasattr(self,"multi_switch_editor"):self.multi_switch_editor.clear_result()
         for action in (self.save_action,self.report_action,self.csv_action):action.setEnabled(False)
         self.current_plot.clear();self.voltage_plot.clear();self.stress_table.setRowCount(0)
         self.component_status.clear();self.reference_label.clear()
@@ -467,6 +536,7 @@ class PowerStageMainWindow(QMainWindow):
         self.invalidate_corners()
         self.result=None;self.loop_result=None;self._loop_settings=None
         if hasattr(self,"synchronous_buck_editor"):self.synchronous_buck_editor.clear_result()
+        if hasattr(self,"multi_switch_editor"):self.multi_switch_editor.clear_result()
         self.current_plot.clear();self.voltage_plot.clear();self.stress_table.setRowCount(0)
         self.loop_gain_plot.clear();self.loop_phase_plot.clear();self.evidence.clear()
         if hasattr(self,"toolbox"):self.toolbox.set_stage_result(None)
@@ -474,13 +544,14 @@ class PowerStageMainWindow(QMainWindow):
         try:
             inputs=self.current_inputs()
             self.synchronous_buck_devices()
+            self.switch_devices()
         except (ValueError,TypeError,ArithmeticError) as exc:
             self.status.setText("输入无效："+str(exc));return
         topology=self.topology_combo.currentData()
         if topology in {"T20","T21"}:
             self.status.setText("此桥型使用既有 LLC 工作区的谐振模型、波形、器件、控制与报告。点击左侧进入；原LLC参数保留，半桥参考匝数30:8、全桥30:4。")
             return
-        if topology in {"T04","T11","T18"} or inputs.two_switch_options is not None:
+        if topology in {"T04","T11","T18","T24"} or inputs.two_switch_options is not None:
             token=self._generation;event=threading.Event();self._cancel_events.append(event)
             def compute():
                 try:return token,calculate_stage(inputs,cancelled=event.is_set),None
@@ -505,23 +576,25 @@ class PowerStageMainWindow(QMainWindow):
         self._apply_stage_result(result)
 
     def _apply_stage_result(self,result):
-        if result.topology_id=="T22":
-            from .synchronous_buck_losses import assess_synchronous_buck
+        if result.topology_id in {"T22","T23","T24"}:
+            editor=self._active_switch_editor(result.topology_id)
             try:
-                assess_synchronous_buck(result,self.synchronous_buck_devices())
+                editor.assess(result,editor.record())
             except (ValueError,TypeError,ArithmeticError) as exc:
                 self.result=None
-                self.synchronous_buck_editor.clear_result()
+                editor.clear_result()
                 for action in (self.save_action,self.report_action,self.csv_action):action.setEnabled(False)
                 self.status.setText("未得到有效设计："+str(exc))
                 return
         self.result=result
-        if result.topology_id=="T22":self._loop_live=False
+        if result.topology_id in {"T22","T23","T24"}:self._loop_live=False
         if hasattr(self,"toolbox"):self.toolbox.set_stage_result(result)
         display_mode={"QR-DYNAMIC-DCM":"QR 断续模式（扩展模型）"}.get(result.mode,result.mode)
         self.status.setText(f"{all_topologies()[result.topology_id]} · {display_mode} · D={result.duty:.6g} · f={1/next(iter(result.waveforms.values())).current_a.period_s/1e3:.5g} kHz")
-        if result.topology_id=="T22":
+        if result.topology_id in {"T22","T23","T24"} and "inductor_ripple_pp_a" in result.metrics:
             self.status.setText(self.status.text()+f" · ΔIL,pp={result.metrics['inductor_ripple_pp_a']:.7g} A")
+        if result.topology_id=="T23":
+            self.status.setText(self.status.text()+" · "+result.provenance["modulation"])
         self.status.setToolTip("设计身份："+result.design_id)
         self.component_combo.blockSignals(True);self.component_combo.clear()
         for key,wave in result.waveforms.items():
@@ -536,6 +609,7 @@ class PowerStageMainWindow(QMainWindow):
             self.component_combo.setItemData(self.component_combo.count()-1,wave.label,Qt.ItemDataRole.ToolTipRole)
         self.component_combo.blockSignals(False)
         self.synchronous_buck_editor.show_assessment(result)
+        self.multi_switch_editor.show_assessment(result)
         self.schematic.topology_id=result.topology_id;self.schematic.device_keys=frozenset(result.waveforms);self._show_component();self._refresh_device()
         self._refresh_evidence()
         if self._applied_suggestion is not None:
@@ -570,10 +644,10 @@ class PowerStageMainWindow(QMainWindow):
         wave=self.result.waveforms[key];self.schematic.selected=key;self.schematic.refresh()
         self.reference_label.setText(f"电流：{wave.current_a.reference}；电压：{wave.voltage_v.reference}")
         from .devices import assess_component
-        assessment=assess_component(self.result,key,selected_main_device=self.device_combo.currentData() if self.result.topology_id!="T22" else None)
+        assessment=assess_component(self.result,key,selected_main_device=self.device_combo.currentData() if self.result.topology_id not in {"T22","T23","T24"} else None)
         partial=assessment["known_conduction_loss_w"]
         self.component_status.setText(assessment["assessment"]+(f" 100°C 导通项 {partial:.5g} W；完整损耗/热/SOA未知。" if partial is not None else ""))
-        if self.result.topology_id=="T22":self.component_status.setText(self.synchronous_buck_editor.component_summary(key))
+        if self.result.topology_id in {"T22","T23","T24"}:self.component_status.setText(self._active_switch_editor().component_summary(key))
         self.stress_table.setRowCount(2)
         for row,signal,plot,label,color in [(0,wave.current_a,self.current_plot,"电流 / A","#0ea5e9"),(1,wave.voltage_v,self.voltage_plot,"电压 / V","#f59e0b")]:
             if row==0 and assessment.get("statistics_scope")=="excludes_ideal_turn_on_impulse":label="电流（不含理想脉冲）/ A"
@@ -590,11 +664,25 @@ class PowerStageMainWindow(QMainWindow):
         if self.topology_combo.currentData()!="T22":return None
         return self.synchronous_buck_editor.record()
 
+    def switch_devices(self):
+        if self.topology_combo.currentData() not in {"T23","T24"}:return None
+        return self.multi_switch_editor.record()
+
+    def _active_switch_editor(self,topology=None):
+        # Result consumers can receive an explicitly calculated preset before
+        # the input selector changes (including existing integration callers).
+        topology=topology or (self.result.topology_id if self.result is not None else self.topology_combo.currentData())
+        if topology=="T22":return self.synchronous_buck_editor
+        if topology in {"T23","T24"}:
+            self.multi_switch_editor.set_topology(topology)
+            return self.multi_switch_editor
+        return None
+
     def _refresh_device(self,*_):
         self.invalidate_corners()
         self._show_component()
-        if self.result is not None and self.result.topology_id=="T22":
-            self.device_status.setText("同步 Buck 使用独立 Q1/Q2 数据手册记录。")
+        if self.result is not None and self.result.topology_id in {"T22","T23","T24"}:
+            self.device_status.setText("此拓扑使用独立开关数据手册记录。")
             return
         device=self.device_combo.currentData()
         if device is None or self.result is None:
@@ -603,7 +691,7 @@ class PowerStageMainWindow(QMainWindow):
         self.device_status.setText(f"VDS 额定 {device.vds_max_v:g} V；ID 额定 {device.id_cont_a:g} A。\n"+info["assessment"]+"\n额定比较不含温升、SOA 和动态尖峰；不等于器件通过。")
 
     def device_assessment(self):
-        if self.result is not None and self.result.topology_id=="T22":return None
+        if self.result is not None and self.result.topology_id in {"T22","T23","T24"}:return None
         device=self.device_combo.currentData()
         if device is None or self.result is None:return None
         from .devices import assess_component
@@ -649,7 +737,7 @@ class PowerStageMainWindow(QMainWindow):
         form.setRowVisible(self.suggestion_magnetizing,topology in MAGNETIZING_TOPOLOGIES)
         form.setRowVisible(self.suggestion_ratio,topology in RATIO_TOPOLOGIES | NUMERICAL_TOPOLOGIES)
         form.setRowVisible(self.suggestion_reflected,topology=="T11")
-        self.suggest_button.setEnabled(topology not in {"T20","T21","T22"})
+        self.suggest_button.setEnabled(topology not in {"T20","T21","T22","T23","T24"})
         scope="目标只约束当前输入电压/负载；仍需多工况和磁芯/饱和/损耗核验。"
         advanced=hasattr(self,"advanced_model") and self.advanced_model.enabled.isChecked()
         if topology in {"T04","T18"}:scope+=" 此拓扑使用有限漏感模型数值求解；勾选变比时联合求解 L 和 Np/Ns，可能无解或不收敛。"
@@ -666,7 +754,7 @@ class PowerStageMainWindow(QMainWindow):
         if topology=="T05":
             scope+=(" 两管同时驱动；候选保留 Coss/Ron、体二极管和绕组参数，逐次求解浮空节点与实际 CCM/DCM 周期，不替换为四开关模型。" if advanced
                     else " 两管同时驱动的理想模型仅支持 CCM/BCM；DCM 请在“扩展物理参数”明确提供有限 Coss/Ron 等参数并启用。")
-        if topology=="T22":scope="同步 Buck 首版仅提供严格正电流 CCM 功率级与数据手册损耗，参数建议和模拟环路尚未接入。"
+        if topology in {"T22","T23","T24"}:scope="此拓扑提供功率级与数据手册损耗，参数建议和模拟环路尚未接入。"
         if topology in {"T20","T21"}:scope="LLC 参数设计请进入对应的既有 LLC 工作区。"
         self.suggestion_scope.setText(scope)
 
@@ -860,7 +948,7 @@ class PowerStageMainWindow(QMainWindow):
         self.loop_status.setText("建议目标已改变；当前元件及其实际环路不变，点击建议以求解新目标。")
 
     def _current_loop_request(self):
-        if self.topology_combo.currentData()=="T22":return None
+        if self.topology_combo.currentData() in {"T22","T23","T24"}:return None
         return {"target_crossover_hz":self._exact_loop_request.get("target_crossover_hz",self.target_fc.value()),
                 "target_phase_margin_deg":self._exact_loop_request.get("target_phase_margin_deg",self.target_pm.value()),
                 "preferred_series":self.preferred_series.currentData()}
@@ -1072,8 +1160,8 @@ class PowerStageMainWindow(QMainWindow):
 
     def save_to(self,path):
         if not self._prepare_current_result(include_loop=True):raise ValueError("当前没有有效结果，不能保存过期设计")
-        device=self.device_combo.currentData() if self.result.topology_id!="T22" else None
-        return save_project(self.result.inputs,path,loop_settings=self._loop_settings,selected_device=asdict(device) if device else None,corner_request=asdict(self._parse_corner_request()) if self._sweep_enabled else None,parameter_suggestion=self._applied_suggestion,loop_request=self._current_loop_request(),synchronous_buck_devices=self.synchronous_buck_devices())
+        device=self.device_combo.currentData() if self.result.topology_id not in {"T22","T23","T24"} else None
+        return save_project(self.result.inputs,path,loop_settings=self._loop_settings,selected_device=asdict(device) if device else None,corner_request=asdict(self._parse_corner_request()) if self._sweep_enabled else None,parameter_suggestion=self._applied_suggestion,loop_request=self._current_loop_request(),synchronous_buck_devices=self.synchronous_buck_devices(),switch_devices=self.switch_devices())
 
     def open_from(self,path):
         inputs,document=read_project(path)
@@ -1086,6 +1174,10 @@ class PowerStageMainWindow(QMainWindow):
         # Only this project's applied record may restore an optional Lm target.
         self.suggestion_magnetizing.setValue(0)
         self.synchronous_buck_editor.restore(document.get("synchronous_buck_devices"))
+        from .topologies import _topology_id
+        topology=_topology_id(inputs.topology)
+        if topology in {"T23","T24"}:self.multi_switch_editor.set_topology(topology)
+        self.multi_switch_editor.restore(document.get("switch_devices"))
         self.set_inputs(inputs)
         request=document.get("loop_request") or {"target_crossover_hz":3000.0,"target_phase_margin_deg":60.0,"preferred_series":24}
         for widget,key in ((self.target_fc,"target_crossover_hz"),(self.target_pm,"target_phase_margin_deg")):
@@ -1136,9 +1228,9 @@ class PowerStageMainWindow(QMainWindow):
 
     def report_to(self,path):
         if not self._prepare_current_result(include_loop=True):raise ValueError("当前没有有效结果，不能导出旧报告")
-        device=self.device_combo.currentData() if self.result.topology_id!="T22" else None
+        device=self.device_combo.currentData() if self.result.topology_id not in {"T22","T23","T24"} else None
         return write_report(self.result,path,loop_result=self.loop_result,loop_settings=self._loop_settings,
-                            selected_device=asdict(device) if device else None,device_assessment=self.device_assessment(),corner_sweep=self.corner_sweep,parameter_suggestion=self._applied_suggestion,loop_request=self._current_loop_request(),synchronous_buck_devices=self.synchronous_buck_devices())
+                            selected_device=asdict(device) if device else None,device_assessment=self.device_assessment(),corner_sweep=self.corner_sweep,parameter_suggestion=self._applied_suggestion,loop_request=self._current_loop_request(),synchronous_buck_devices=self.synchronous_buck_devices(),switch_devices=self.switch_devices())
 
     def _modal_revision(self):
         if self._closing:
@@ -1162,15 +1254,16 @@ class PowerStageMainWindow(QMainWindow):
         inputs=self.result.inputs;settings=self._loop_settings
         suggestion=self._applied_suggestion
         loop_request=self._current_loop_request()
-        selected=self.device_combo.currentData() if self.result.topology_id!="T22" else None
+        selected=self.device_combo.currentData() if self.result.topology_id not in {"T22","T23","T24"} else None
         synchronous_devices=self.synchronous_buck_devices()
+        multi_devices=self.switch_devices()
         device=asdict(selected) if selected else None
         request=asdict(self._parse_corner_request()) if self._sweep_enabled else None
         event=threading.Event();self._cancel_events.append(event)
         def compute():
             try:
                 document=project_document(inputs,loop_settings=settings,selected_device=device,
-                    corner_request=request,parameter_suggestion=suggestion,loop_request=loop_request,synchronous_buck_devices=synchronous_devices,cancelled=event.is_set)
+                    corner_request=request,parameter_suggestion=suggestion,loop_request=loop_request,synchronous_buck_devices=synchronous_devices,switch_devices=multi_devices,cancelled=event.is_set)
                 return token,path,document,None
             except (ValueError,OSError,InterruptedError) as exc:return token,path,None,str(exc)
         worker=FunctionWorker(compute);key=("save",id(worker));self._jobs[key]=worker

@@ -113,8 +113,8 @@ def _switching(record, key, *, synthetic):
     return result
 
 
-def validate_synchronous_buck_devices(record) -> dict:
-    """Return a new canonical Q1/Q2 record without fetching any citation URL.
+def _validate_device_records(record, keys, *, label) -> dict:
+    """Return canonical independent records without fetching any citation URL.
 
     Device numeric fields may be null. Known RDS(on) requires its measured
     temperature and gate voltage. Known energy requires all test conditions,
@@ -122,10 +122,10 @@ def validate_synchronous_buck_devices(record) -> dict:
     """
     if record is None:
         record = {}
-    if type(record) is not dict or set(record) - {"Q1", "Q2"}:
-        raise ValueError("Synchronous Buck devices must contain only Q1 and Q2")
+    if type(record) is not dict or set(record) - set(keys):
+        raise ValueError(label)
     canonical = {}
-    for key in ("Q1", "Q2"):
+    for key in keys:
         device = record.get(key)
         if device is None:
             canonical[key] = None
@@ -157,6 +157,12 @@ def validate_synchronous_buck_devices(record) -> dict:
     return canonical
 
 
+def validate_synchronous_buck_devices(record) -> dict:
+    """Canonical Q1/Q2 records; the legacy T22 contract stays unchanged."""
+    return _validate_device_records(record, ("Q1", "Q2"),
+        label="Synchronous Buck devices must contain only Q1 and Q2")
+
+
 def _known_sum(values):
     known = [value for value in values if value is not None]
     return sum(known) if known else None
@@ -166,7 +172,8 @@ def _same(a, b):
     return a is not None and b is not None and math.isclose(a, b, rel_tol=1e-9, abs_tol=1e-12)
 
 
-def _assess_device(result, key, device):
+def _assess_device_common(result, key, device):
+    """Assess ratings and RDS(T) conduction without assuming a commutation role."""
     stats = result.stress[key]
     voltage_peak = max(abs(stats["voltage_min_v"]), abs(stats["voltage_max_v"]))
     current_peak = max(abs(stats["current_min_a"]), abs(stats["current_max_a"]))
@@ -178,7 +185,7 @@ def _assess_device(result, key, device):
         "known_switching_loss_w": None, "known_loss_subtotal_w": None,
         "total_loss_w": None, "thermal_status": "UNKNOWN", "rating_violations": [],
         "unknown_terms": [], "assumptions": [], "switching_scaling": None,
-        "loss_scope": "Partial datasheet screening on ideal T22 waveforms; no complete loss or thermal model.",
+        "loss_scope": f"Partial datasheet screening on ideal {result.topology_id} waveforms; no complete loss or thermal model.",
     }
     unknown = assessment["unknown_terms"]
     assumptions = assessment["assumptions"]
@@ -217,6 +224,15 @@ def _assess_device(result, key, device):
             assumptions.append("RDS(T) = RDS(Tref) * [1 + alpha * (T-Tref)]; " + device["rds_temperature_note"])
         else:
             assumptions.append("Operating temperature equals the quoted RDS(on) reference; no temperature extrapolation used.")
+    return assessment
+
+
+def _assess_device(result, key, device):
+    assessment = _assess_device_common(result, key, device)
+    if device is None:
+        return assessment
+    unknown = assessment["unknown_terms"]
+    assumptions = assessment["assumptions"]
     switching = device["switching"]
     if key == "Q2":
         unknown.extend(("Eon: low-side reverse-channel/body-diode commutation is not the quoted hard-switching test",

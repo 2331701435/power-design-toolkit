@@ -36,17 +36,22 @@ def _curve_svg(t, y, title: str, unit: str, *, logx=False) -> str:
 def write_report(result, path: str | Path, *, loop_result=None, loop_settings=None,
                  selected_device=None, device_assessment=None, corner_sweep=None, parameter_suggestion=None,
                  junction_temperature_c: float | None = None, loop_request=None,
-                 synchronous_buck_devices=None) -> Path:
+                 synchronous_buck_devices=None, switch_devices=None) -> Path:
     """No cached curves or statistics are accepted independently from result."""
     from .corners import CornerLoopIdentity
     from .devices import assess_component
-    from .project import _validate_device, _validate_synchronous_buck_record
+    from .project import _validate_device, _validate_synchronous_buck_record, _validate_switch_record
     synchronous_buck_devices = _validate_synchronous_buck_record(
         result, synchronous_buck_devices, selected_device)
     synchronous_assessment = None
     if result.topology_id == "T22":
         from .synchronous_buck_losses import assess_synchronous_buck
         synchronous_assessment = assess_synchronous_buck(result, synchronous_buck_devices)
+    switch_devices = _validate_switch_record(result, switch_devices, selected_device)
+    switch_assessment = None
+    if result.topology_id in {"T23", "T24"}:
+        from .multi_switch_losses import assess_switch_devices
+        switch_assessment = assess_switch_devices(result, switch_devices)
     if loop_request is not None:
         from .project import validate_loop_request
         loop_request=validate_loop_request(loop_request)
@@ -63,6 +68,8 @@ def write_report(result, path: str | Path, *, loop_result=None, loop_settings=No
         temperature_c=junction_temperature_c) for key in result.waveforms}
     if synchronous_assessment is not None:
         component_assessments.update(synchronous_assessment["devices"])
+    if switch_assessment is not None:
+        component_assessments.update(switch_assessment["devices"])
     if device is not None and "Q1" in result.stress:
         fresh_assessment=component_assessments["Q1"]
         if device_assessment is not None and device_assessment!=fresh_assessment:
@@ -114,6 +121,10 @@ def write_report(result, path: str | Path, *, loop_result=None, loop_settings=No
         sections += ['<h2>同步 Buck：独立 Q1/Q2 数据手册损耗估算</h2>',
                      '<p>理想稳态波形与下列损耗后处理分开；器件参数不反馈到占空比或功率平衡。已知项小计不是总损耗或效率；null 表示未知。</p>',
                      '<pre>'+escape(json.dumps(_jsonable(synchronous_assessment), ensure_ascii=False, indent=2, allow_nan=False))+'</pre>']
+    if switch_assessment is not None:
+        sections += ['<h2>独立 MOSFET 数据手册损耗估算</h2>',
+                     '<p>已知项仅构成部分损耗小计。缺失的开关、换流、驱动与热计算项保持未知；不据此推算完整效率。</p>',
+                     '<pre>'+escape(json.dumps(_jsonable(switch_assessment), ensure_ascii=False, indent=2, allow_nan=False))+'</pre>']
     if selected_device:
         sections += ['<h2>所选器件（用户需核对数据手册）</h2>',_table(selected_device),_table(device_assessment or {})]
     for key, wave in result.waveforms.items():
@@ -149,9 +160,10 @@ def write_report(result, path: str | Path, *, loop_result=None, loop_settings=No
                 'junction_temperature_c':junction_temperature_c, 'device_assessment':device_assessment,
                 'component_assessments':component_assessments,
                 **({'synchronous_buck_devices': synchronous_buck_devices,
-                    'synchronous_buck_assessment': synchronous_assessment} if synchronous_assessment is not None else {})}
+                    'synchronous_buck_assessment': synchronous_assessment} if synchronous_assessment is not None else {}),
+                **({'switch_devices': switch_devices, 'switch_assessment': switch_assessment} if switch_assessment is not None else {})}
     sections += ['<h2>可复现数据</h2><pre>'+escape(json.dumps(_jsonable(snapshot),ensure_ascii=False,indent=2,allow_nan=False))+'</pre>',
-                 '<p>Reference: TI SLVUBB4B (2023-02). Models and declared domains are independently implemented; TI executable correlation and hardware evidence are separate.</p>']
+                 '<p>References: see the model provenance above for topology-specific sources. Models and declared domains are independently implemented; vendor executable correlation and hardware evidence are separate.</p>']
     output=Path(path); output.parent.mkdir(parents=True,exist_ok=True)
     output.write_text('<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>Power Stage Design</title><style>body{font:15px system-ui;max-width:1000px;margin:32px auto;padding:0 24px;color:#163047}h1,h2{color:#075985}table{border-collapse:collapse;width:100%;margin:14px 0}th,td{text-align:left;border-bottom:1px solid #cbd5e1;padding:7px;overflow-wrap:anywhere}th{width:35%}svg{width:100%;max-width:740px}pre{white-space:pre-wrap;background:#f1f5f9;padding:18px}@media print{h2{break-after:avoid}svg,table{break-inside:avoid}}</style>'+''.join(sections)+'</html>',encoding='utf-8')
     return output

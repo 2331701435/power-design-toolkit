@@ -30,8 +30,10 @@ TOPOLOGY_NAMES = {
     "T18": "Phase-Shifted Full Bridge", "T19": "Series Capacitor Buck",
     "T20": "LLC Half Bridge", "T21": "LLC Full Bridge",
     "T22": "Synchronous Buck",
+    "T23": "4-Switch Noninverting Buck-Boost",
+    "T24": "Active Clamp Flyback",
 }
-_SUPPORTED = ("T01", "T02", "T03", "T04", "T05", "T06", "T07", "T08", "T09", "T10", "T11", "T12", "T13", "T14", "T15", "T16", "T17", "T18", "T19", "T22")
+_SUPPORTED = ("T01", "T02", "T03", "T04", "T05", "T06", "T07", "T08", "T09", "T10", "T11", "T12", "T13", "T14", "T15", "T16", "T17", "T18", "T19", "T22", "T23", "T24")
 
 
 def all_topologies() -> dict[str, str]:
@@ -47,7 +49,8 @@ def _topology_id(name: str) -> str:
         return name.upper()
     canonical = name.casefold().replace("_", "-")
     aliases = {value.casefold(): key for key, value in TOPOLOGY_NAMES.items()}
-    aliases.update({"buck-boost": "T03", "inverting-buck-boost": "T03", "cuk": "T08", "synchronous-buck": "T22"})
+    aliases.update({"buck-boost": "T03", "inverting-buck-boost": "T03", "cuk": "T08", "synchronous-buck": "T22",
+                    "four-switch-buck-boost": "T23", "active-clamp-flyback": "T24"})
     if canonical not in aliases:
         raise UnsupportedTopologyError(f"Unknown topology: {name}")
     return aliases[canonical]
@@ -267,6 +270,10 @@ def calculate_stage(inputs: DesignInputs, cancelled=None) -> StageResult:
     if topology_id not in _SUPPORTED:
         reason = "Use the existing LLC workspace; a separate resonant model is not duplicated here." if topology_id in ("T20", "T21") else "Topology-specific numerical model is not yet connected."
         raise UnsupportedTopologyError(f"{TOPOLOGY_NAMES[topology_id]}: {reason}")
+    if inputs.active_clamp_options is not None and topology_id != "T24":
+        raise ModelDomainError("Active-clamp options apply only to T24")
+    if inputs.four_switch_options is not None and topology_id != "T23":
+        raise ModelDomainError("Four-switch modulation options apply only to T23")
     if inputs.two_switch_options is not None:
         if topology_id != "T05":
             raise ModelDomainError("Two-switch dynamic options apply only to T05")
@@ -286,6 +293,12 @@ def calculate_stage(inputs: DesignInputs, cancelled=None) -> StageResult:
         raise ModelDomainError("Nonzero dead time is not modeled by these ideal-switch waveforms")
     if topology_id == "T22":
         return _synchronous_buck(inputs)
+    if topology_id == "T23":
+        from .four_switch_buck_boost import calculate_four_switch_buck_boost
+        return calculate_four_switch_buck_boost(inputs)
+    if topology_id == "T24":
+        from .active_clamp_flyback import calculate_active_clamp_flyback
+        return calculate_active_clamp_flyback(inputs, cancelled=cancelled)
     if topology_id == "T04":
         return _fly_buck(inputs, cancelled)
     if topology_id == "T11":

@@ -1,11 +1,11 @@
-"""Independent Q1/Q2 datasheet inputs and partial-loss evidence for T22."""
+"""Independent MOSFET records and scrollable partial-loss evidence editors."""
 from __future__ import annotations
 
-from PySide6.QtCore import Signal
+from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
     QCheckBox, QComboBox, QFormLayout, QGroupBox, QHeaderView, QLabel,
-    QLineEdit, QScrollArea, QTabWidget, QTableWidget, QTableWidgetItem,
-    QVBoxLayout, QWidget,
+    QLineEdit, QPlainTextEdit, QScrollArea, QSplitter, QTabWidget,
+    QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget,
 )
 
 from .synchronous_buck_losses import assess_synchronous_buck, validate_synchronous_buck_devices
@@ -38,6 +38,18 @@ _SWITCHING_FIELDS = (
     ("scaling_assumption", "V·I 线性缩放假设及适用范围", "text"),
     ("energy_scope", "能量范围：是否包含 Coss / Qrr / 换流", "text"),
 )
+_ROLES = {
+    "T22": (("Q1", "高侧"), ("Q2", "低侧")),
+    "T23": (("Q1", "输入高侧"), ("Q2", "输入低侧"), ("Q3", "输出高侧"), ("Q4", "输出低侧")),
+    "T24": (("Q1", "主开关"), ("Q2", "有源钳位")),
+}
+_NAMES = {"T22": "同步 Buck", "T23": "四开关非反相 Buck-Boost", "T24": "有源钳位反激"}
+_SCOPE = {
+    "T22": "严格正电流 CCM，零死区、零压降。低侧反向换流不能直接套用硬开关 Eon/Eoff。",
+    "T23": "严格正电流 CCM，理想互补开关。所选调制决定各管是 PWM、常开或常关；反向换流损耗保持未知。",
+    "T24": "按当前周期稳态波形评估主开关与钳位开关；钳位谐振和换流不自动等于 ZVS，未建模项保持未知。",
+}
+_LONG_TEXT = {"source_note", "rds_temperature_note", "scaling_assumption", "energy_scope"}
 
 
 def _display(value):
@@ -46,38 +58,96 @@ def _display(value):
     return f"{value:.7g}" if isinstance(value, (float, int)) else str(value)
 
 
+class _RecordTextEdit(QPlainTextEdit):
+    """A wrapped source/assumption field with the line-edit text API."""
+
+    def __init__(self):
+        super().__init__()
+        self.setTabChangesFocus(True)
+        self.setMinimumHeight(64)
+        self.setMaximumHeight(90)
+        self.setLineWrapMode(QPlainTextEdit.LineWrapMode.WidgetWidth)
+
+    def text(self):
+        return self.toPlainText()
+
+    def setText(self, text):
+        self.setPlainText(text)
+
+
 class SynchronousBuckDeviceWidget(QWidget):
-    """Blank fields mean unknown; typed text is never silently clamped to zero."""
+    """Shared editor; T22 defaults preserve the previous public GUI API."""
 
     changed = Signal()
 
-    def __init__(self, parent=None):
+    def __init__(self, parent=None, *, topology_id="T22"):
         super().__init__(parent)
         self._restoring = False
         self.last_assessment = None
+        self.topology_id = topology_id
         root = QVBoxLayout(self)
-        note = QLabel(
-            "独立同步 Buck：理想正电流 CCM，零死区、零压降。器件损耗是固定波形上的数据手册估算，"
-            "不反馈到占空比或波形。未填数值保持未知；额定比较不代替温升、SOA 或动态尖峰检查。"
-        )
-        note.setWordWrap(True)
-        root.addWidget(note)
+        self.note = QLabel()
+        self.note.setWordWrap(True)
+        root.addWidget(self.note)
+        self.editor_splitter = QSplitter(Qt.Orientation.Vertical)
+        self.editor_splitter.setChildrenCollapsible(False)
+        root.addWidget(self.editor_splitter, 1)
+        self.device_tabs = QTabWidget()
+        self.device_tabs.setMinimumHeight(175)
+        self.editor_splitter.addWidget(self.device_tabs)
+        results = QWidget()
+        result_layout = QVBoxLayout(results)
+        self.summary = QLabel("尚无当前结果。")
+        self.summary.setWordWrap(True)
+        result_layout.addWidget(self.summary)
+        self.table = QTableWidget(0, 6)
+        self.table.setHorizontalHeaderLabels(["开关 / 角色", "RDS(T) / Ω", "导通 / W", "开通 / W", "关断 / W", "已知部分和 / W"])
+        self.table.verticalHeader().hide()
+        self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
+        self.table.horizontalHeader().setMinimumSectionSize(85)
+        self.table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
+        self.table.horizontalHeader().setStretchLastSection(True)
+        self.table.setMinimumHeight(120)
+        result_layout.addWidget(self.table)
+        self.details = QLabel()
+        self.details.setWordWrap(True)
+        self.details.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        result_layout.addWidget(self.details)
+        result_layout.addStretch()
+        self.result_scroll = QScrollArea()
+        self.result_scroll.setWidgetResizable(True)
+        self.result_scroll.setMinimumHeight(140)
+        self.result_scroll.setWidget(results)
+        self.editor_splitter.addWidget(self.result_scroll)
+        self.editor_splitter.setSizes([410, 230])
+        self._build_device_pages()
+
+    def _build_device_pages(self):
+        while self.device_tabs.count():
+            page = self.device_tabs.widget(0)
+            self.device_tabs.removeTab(0)
+            page.deleteLater()
         self.editors = {}
         self.enabled_devices = {}
         self.kind_combos = {}
         self.switching_enabled = {}
-        self.device_tabs = QTabWidget()
-        root.addWidget(self.device_tabs)
-        for key, title in (("Q1", "Q1 · 高侧"), ("Q2", "Q2 · 低侧")):
+        self.device_scrolls = {}
+        self.note.setText(
+            _NAMES[self.topology_id] + "：" + _SCOPE[self.topology_id] +
+            " 损耗按固定波形与数据手册计算，不反馈到电路；未填参数保持未知。"
+        )
+        for key, role in _ROLES[self.topology_id]:
             page = QWidget()
             page_root = QVBoxLayout(page)
-            enabled = QCheckBox(f"指定 {key} 的独立器件数据")
+            enabled = QCheckBox(f"指定 {key}（{role}）的独立器件数据")
             enabled.setObjectName(f"sync_buck_{key}_enabled")
             self.enabled_devices[key] = enabled
             page_root.addWidget(enabled)
             body = QWidget()
             body_root = QVBoxLayout(body)
             form = QFormLayout()
+            form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapLongRows)
+            form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
             body_root.addLayout(form)
             kind = QComboBox()
             kind.addItem("公开数据手册", "datasheet")
@@ -92,13 +162,11 @@ class SynchronousBuckDeviceWidget(QWidget):
             body_root.addWidget(switch_enable)
             switch_group = QGroupBox("开关能量参考条件")
             switch_form = QFormLayout(switch_group)
+            switch_form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapLongRows)
+            switch_form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
             self._add_fields(switch_form, fields, key, _SWITCHING_FIELDS, prefix="switching.")
             body_root.addWidget(switch_group)
-            scope = QLabel(
-                "只对条件匹配的高侧能量采用已声明的 V·I 线性缩放；开通用谷值、关断用峰值。"
-                "低侧反向通流的换流过程不能套用硬开关 Eon/Eoff，保持未知。"
-                "不额外叠加 Coss、Qrr；总损耗和完整效率保持未知。"
-            )
+            scope = QLabel("Eon/Eoff 必须保留测试条件、来源、缩放假设和能量范围。仅匹配的换流角色可使用；不额外叠加 Coss、Qrr，完整损耗和效率保持未知。")
             scope.setWordWrap(True)
             body_root.addWidget(scope)
             body_root.addStretch()
@@ -106,31 +174,46 @@ class SynchronousBuckDeviceWidget(QWidget):
             scroll = QScrollArea()
             scroll.setWidgetResizable(True)
             scroll.setWidget(page)
-            self.device_tabs.addTab(scroll, title)
+            self.device_scrolls[key] = scroll
+            self.device_tabs.addTab(scroll, f"{key} · {role}")
             body.setEnabled(False)
-            switch_group.setEnabled(False)
+            switch_group.setVisible(False)
             enabled.toggled.connect(body.setEnabled)
             enabled.toggled.connect(self._changed)
-            switch_enable.toggled.connect(switch_group.setEnabled)
+            switch_enable.toggled.connect(switch_group.setVisible)
             switch_enable.toggled.connect(self._changed)
             kind.currentIndexChanged.connect(self._changed)
-        self.summary = QLabel("尚无当前同步 Buck 结果。")
-        self.summary.setWordWrap(True)
-        root.addWidget(self.summary)
-        self.table = QTableWidget(0, 7)
-        self.table.setHorizontalHeaderLabels(["开关", "RDS(T) / Ω", "导通 / W", "开通 / W", "关断 / W", "已知部分和 / W", "总损耗"])
-        self.table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
-        self.table.setMinimumHeight(110)
-        self.table.setMaximumHeight(130)
-        root.addWidget(self.table)
-        self.details = QLabel()
-        self.details.setWordWrap(True)
-        root.addWidget(self.details)
+
+    def set_topology(self, topology_id):
+        if topology_id not in _ROLES:
+            raise ValueError("Unsupported switch-device editor topology")
+        if topology_id == self.topology_id:
+            return
+        self._restoring = True
+        try:
+            self.topology_id = topology_id
+            self._build_device_pages()
+        finally:
+            self._restoring = False
+        self.clear_result()
+
+    def _validate(self, record):
+        if self.topology_id == "T22":
+            return validate_synchronous_buck_devices(record)
+        from .multi_switch_losses import validate_switch_devices
+        return validate_switch_devices(record, self.topology_id)
+
+    def assess(self, result, record):
+        if self.topology_id == "T22":
+            return assess_synchronous_buck(result, record)
+        from .multi_switch_losses import assess_switch_devices
+        return assess_switch_devices(result, record)
 
     def _add_fields(self, form, fields, device, definitions, prefix=""):
-        for name, label, _kind in definitions:
-            field = QLineEdit()
-            field.setPlaceholderText("留空为未知" if _kind == "number" else "")
+        for name, label, kind in definitions:
+            field = _RecordTextEdit() if name in _LONG_TEXT else QLineEdit()
+            field.setMinimumWidth(170)
+            field.setPlaceholderText("留空为未知" if kind == "number" else "")
             field.setObjectName(f"sync_buck_{device}_{prefix}{name}")
             field.textChanged.connect(self._changed)
             fields[prefix + name] = field
@@ -150,7 +233,7 @@ class SynchronousBuckDeviceWidget(QWidget):
 
     def record(self):
         record = {}
-        for key in ("Q1", "Q2"):
+        for key, _role in _ROLES[self.topology_id]:
             if not self.enabled_devices[key].isChecked():
                 record[key] = None
                 continue
@@ -179,10 +262,10 @@ class SynchronousBuckDeviceWidget(QWidget):
                         switching[name] = value or None
                 device["switching"] = switching
             record[key] = device
-        return validate_synchronous_buck_devices(record)
+        return self._validate(record)
 
     def restore(self, record):
-        canonical = validate_synchronous_buck_devices(record or {})
+        canonical = self._validate(record or {})
         self._restoring = True
         try:
             for key, device in canonical.items():
@@ -190,22 +273,26 @@ class SynchronousBuckDeviceWidget(QWidget):
                 self.kind_combos[key].setCurrentIndex(self.kind_combos[key].findData((device or {}).get("data_kind", "datasheet")))
                 for name, _label, _kind in _DEVICE_FIELDS:
                     value = (device or {}).get(name)
-                    self.editors[key][name].setText(format(value, ".17g") if isinstance(value, (float, int)) else value or "")
+                    field = self.editors[key][name]
+                    field.setText(format(value, ".17g") if isinstance(value, (float, int)) else value or "")
+                    if isinstance(field, QLineEdit):field.setCursorPosition(0)
                 switching = (device or {}).get("switching")
                 self.switching_enabled[key].setChecked(switching is not None)
                 for name, _label, _kind in _SWITCHING_FIELDS:
                     value = (switching or {}).get(name)
-                    self.editors[key]["switching." + name].setText(format(value, ".17g") if isinstance(value, (float, int)) else value or "")
+                    field = self.editors[key]["switching." + name]
+                    field.setText(format(value, ".17g") if isinstance(value, (float, int)) else value or "")
+                    if isinstance(field, QLineEdit):field.setCursorPosition(0)
         finally:
             self._restoring = False
         self.clear_result()
 
     def show_assessment(self, result):
-        if result is None or result.topology_id != "T22":
+        if result is None or result.topology_id != self.topology_id:
             self.clear_result()
             return
         try:
-            assessment = assess_synchronous_buck(result, self.record())
+            assessment = self.assess(result, self.record())
         except (ValueError, TypeError) as exc:
             self.clear_result()
             self.summary.setText("器件参数无效：" + str(exc))
@@ -216,25 +303,33 @@ class SynchronousBuckDeviceWidget(QWidget):
             f"已知损耗部分和 {_display(assessment.get('known_loss_subtotal_w'))} W。"
             "完整总损耗、效率与热结果未知。"
         )
-        self.table.setRowCount(2)
+        roles = _ROLES[self.topology_id]
+        self.table.setRowCount(len(roles))
+        self.table.setFixedHeight(65 + 30 * len(roles))
         details = []
-        for row, key in enumerate(("Q1", "Q2")):
+        for row, (key, role) in enumerate(roles):
             item = assessment["devices"][key]
-            values = [key, item.get("rds_at_temperature_ohm"), item.get("known_conduction_loss_w"),
-                      item.get("eon_loss_w"), item.get("eoff_loss_w"), item.get("known_loss_subtotal_w"), "未知"]
+            values = [f"{key} · {role}", item.get("rds_at_temperature_ohm"), item.get("known_conduction_loss_w"),
+                      item.get("eon_loss_w"), item.get("eoff_loss_w"), item.get("known_loss_subtotal_w")]
             for col, value in enumerate(values):
-                self.table.setItem(row, col, QTableWidgetItem(_display(value)))
+                cell = QTableWidgetItem(_display(value))
+                cell.setToolTip(_display(value))
+                self.table.setItem(row, col, cell)
+            requirement = item.get("required_blocking_voltage_v")
+            if requirement is not None:
+                details.append(f"{key} 所需阻断额定 ≥ {_display(requirement)} V：{item.get('blocking_requirement_basis', '')}")
+            note = item.get("commutation_note")
+            if note:details.append(f"{key} 换流范围：{note}")
             missing = item.get("unknown_terms", [])
             violations = item.get("rating_violations", [])
             details.append(f"{key} 未知项：" + "；".join(map(str, missing)))
-            if violations:
-                details.append(f"{key} 额定警示：" + "；".join(map(str, violations)))
+            if violations:details.append(f"{key} 额定警示：" + "；".join(map(str, violations)))
         self.details.setText("\n".join(details))
 
     def component_summary(self, key):
-        if self.last_assessment is None or key not in ("Q1", "Q2"):
-            return "同步 Buck 固定理想波形；器件损耗请见双开关数据手册页，未指定项保持未知。"
+        if self.last_assessment is None or key not in self.last_assessment["devices"]:
+            return "器件损耗请见开关数据手册页；未指定项保持未知，RMS覆盖整周期。"
         item = self.last_assessment["devices"][key]
         return (f"{key} 导通项 {_display(item.get('known_conduction_loss_w'))} W；"
                 f"已知开关项 {_display(item.get('known_switching_loss_w'))} W；"
-                "完整损耗与热/SOA未知。低侧电流按漏极到源极参考可能为负，RMS覆盖整周期。")
+                "完整损耗与热/SOA未知。电流正负按所示支路参考，RMS覆盖整周期。")

@@ -42,3 +42,32 @@ Each includes the applied source/target/change record and is recomputed on open.
 These are model-validation examples, not component or transformer recommendations.
 The finite-Coss PSFB inverse is a separate opt-in model and may take minutes; its
 input options and cancellation remain explicit.
+
+## Independent switch-topology examples
+
+These examples use public TI MOSFET records at the documented 25 C / 4.5 V
+reference point. Eon/Eoff are absent from these sources and remain unknown.
+They are analytical calculation inputs, not recommended hardware designs.
+
+| Project | Topology and policy | Operating point |
+|---|---|---|
+| `synchronous-buck-datasheet.json` | T22 positive-current CCM | 12 V to 5 V, 3 A |
+| `four-switch-buck.json` | T23 auto selects buck | 12 V to 5 V, 3 A |
+| `four-switch-boost.json` | T23 auto selects boost | 5 V to 12 V, 3 A |
+| `four-switch-unity.json` | T23 explicit two-state buck-boost | 12 V to 12 V, 3 A |
+| `active-clamp-flyback.json` | T24 complementary primary-resonance sub-mode | 12 V to 5 V, 3 A, Np/Ns=1 |
+
+All five use 100 kHz and 47 uH (Lm for T24). T24 additionally requires
+1 uH primary leakage and a 10 uF clamp capacitor. Its first-resonant-lobe and
+continuous-secondary-transfer domain is deliberately bounded; unsupported
+operating points are rejected. None of these models predicts full efficiency,
+thermal qualification, startup or guaranteed ZVS/ZCS.
+
+```powershell
+python -m power_stage_design examples/power_stage_design/four-switch-boost.json
+python -m power_stage_design examples/power_stage_design/active-clamp-flyback.json --report output/active-clamp-flyback.html
+```
+
+Omit `--report` for the desktop entry. Separate per-switch source records are
+saved under `switch_devices` for T23/T24; T22 retains its existing field.
+Old projects do not require new fields and are recalculated when opened.

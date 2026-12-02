@@ -142,6 +142,53 @@ def _synchronous_buck():
     return c
 
 
+
+def _four_switch_buck_boost():
+    """Two real half bridges; terminal order agrees with drain-to-source currents."""
+    c=_Circuit(width=800,height=300)
+    c.input(end=220)
+    c.output(x=650,right=740)
+    for key,x,y,nets in (("Q1",220,85,("VIN","A")),("Q2",220,205,("A","GND")),
+                          ("Q3",500,85,("OUT","B")),("Q4",500,205,("B","GND"))):
+        c.part(key,x,y,"switch",nets,vertical=True,label_dx=-25 if x==220 else 25)
+    c.part("L1",360,145,"inductor",("A","B"))
+    c.wire("VIN",(220,55),(220,63))
+    c.wire("A",(220,107),(220,183));c.wire("A",(220,145),(338,145))
+    c.wire("B",(382,145),(500,145));c.wire("B",(500,107),(500,183))
+    c.wire("OUT",(500,63),(500,55),(650,55))
+    c.wire("GND",(220,227),(220,235),(650,235));c.wire("GND",(500,227),(500,235))
+    c.note="Four separate channels; IL: A to B. Q1/Q4 positive, Q2/Q3 negative. Actual gate duties depend on selected modulation."
+    return c
+
+
+def _active_clamp_flyback():
+    """High-side clamp switch in series with Cclamp returning to VIN."""
+    c=_Circuit(width=960,height=420)
+    c.wire("VIN",(35,55),(248,55));c.wire("GND",(35,235),(35,365),(400,365))
+    c.ground("GND",35,365)
+    c.part("Cin",95,205,"capacitor",("VIN","GND"),vertical=True,label_dx=-24)
+    c.wire("VIN",(95,55),(95,183));c.wire("GND",(95,227),(95,365))
+    c.part("Llk",270,55,"inductor",("VIN","P"))
+    c.wire("P",(292,55),(400,55),(400,175))
+    c.winding("primary",400,205,("P","SW"),dot=0,label="Np",left=True)
+    c.core(450,205,45)
+    c.part("Q1",400,315,"switch",("SW","GND"),vertical=True)
+    c.wire("SW",(400,235),(400,293));c.wire("GND",(400,337),(400,365))
+    c.part("Q2",290,115,"switch",("CC","SW"))
+    c.part("Cclamp",170,200,"capacitor",("CC","VIN"),vertical=True,label_dx=24)
+    c.wire("CC",(170,178),(170,115),(268,115))
+    c.wire("VIN",(170,222),(130,222),(130,55))
+    c.wire("SW",(312,115),(350,115),(350,260),(400,260))
+    c.winding("secondary",500,205,("SEC","ISO"),dot=1,label="Ns")
+    c.part("D1",620,55,"diode",("SEC","OUT"))
+    c.wire("SEC",(500,175),(550,175),(550,55),(598,55))
+    c.wire("OUT",(642,55),(760,55))
+    c.output(x=760,right=900,bottom=365,ground="ISO")
+    c.wire("ISO",(500,235),(500,365),(760,365))
+    c.note="Q2: CC to SW; Cclamp positive at CC relative to VIN. Lm is the transformer state. Complementary zero-dead-time model; ZVS not established."
+    return c
+
+
 def _two_switch_buck_boost():
     c=_Circuit();c.input(end=158);c.output(x=600)
     c.part("Q1",180,55,"switch",("VIN","A"))
@@ -413,6 +460,10 @@ def _circuit(topology_id: str, *, device_keys=None) -> _Circuit:
     topology=topology_id.upper()
     if topology == "T22":
         return _synchronous_buck()
+    if topology == "T23":
+        return _four_switch_buck_boost()
+    if topology == "T24":
+        return _active_clamp_flyback()
     if topology in ("T01","T02","T03"):
         return _basic(topology)
     if topology=="T04":

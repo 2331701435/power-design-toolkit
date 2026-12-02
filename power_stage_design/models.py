@@ -10,6 +10,8 @@ if TYPE_CHECKING:
     from .psfb_dynamics import PSFBOptions
     from .qr_dynamics import QROptions
     from .two_switch_dynamics import T05Options
+    from .four_switch_buck_boost import FourSwitchOptions
+    from .active_clamp_flyback import ActiveClampOptions
 
 from .waveforms import Waveform
 
@@ -49,11 +51,15 @@ class DesignInputs:
     two_switch_options: T05Options | None = None
     qr_options: QROptions | None = None
     psfb_options: PSFBOptions | None = None
+    four_switch_options: FourSwitchOptions | None = None
+    active_clamp_options: ActiveClampOptions | None = None
 
     def __post_init__(self):
         for name, module, typename in (("two_switch_options", ".two_switch_dynamics", "T05Options"),
                                        ("qr_options", ".qr_dynamics", "QROptions"),
-                                       ("psfb_options", ".psfb_dynamics", "PSFBOptions")):
+                                       ("psfb_options", ".psfb_dynamics", "PSFBOptions"),
+                                       ("four_switch_options", ".four_switch_buck_boost", "FourSwitchOptions"),
+                                       ("active_clamp_options", ".active_clamp_flyback", "ActiveClampOptions")):
             value = getattr(self, name)
             if value is None:
                 continue
@@ -67,14 +73,14 @@ class DesignInputs:
                 object.__setattr__(self, name, value)
             if type(value) is not option_type:
                 raise ModelDomainError(f"{name} requires exactly {typename} or its JSON fields")
-        if sum(value is not None for value in (self.two_switch_options, self.qr_options, self.psfb_options)) > 1:
+        if sum(value is not None for value in (self.two_switch_options, self.qr_options, self.psfb_options, self.four_switch_options, self.active_clamp_options)) > 1:
             raise ModelDomainError("Only one topology-specific advanced model can be selected")
 
     @property
     def design_id(self) -> str:
         values = asdict(self)
         # Preserve all legacy identities when no optional physics is selected.
-        for key in ("two_switch_options", "qr_options", "psfb_options"):
+        for key in ("two_switch_options", "qr_options", "psfb_options", "four_switch_options", "active_clamp_options"):
             if values[key] is None:
                 del values[key]
         payload = {"model_version": MODEL_VERSION, "inputs": values}

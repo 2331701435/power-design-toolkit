@@ -29,7 +29,8 @@ def main():
         output=write_report(calculate_stage(inputs),args.report,loop_result=loop,loop_settings=settings,
             selected_device=document.get("selected_device"),corner_sweep=sweep,
             parameter_suggestion=document.get("parameter_suggestion"),loop_request=document.get("loop_request"),
-            synchronous_buck_devices=document.get("synchronous_buck_devices"))
+            synchronous_buck_devices=document.get("synchronous_buck_devices"),
+            switch_devices=document.get("switch_devices"))
         print(output);return 0
     import sys
 
