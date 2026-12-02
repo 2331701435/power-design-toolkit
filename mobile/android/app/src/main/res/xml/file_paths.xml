@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Only files created by the app's explicit export action may be shared. -->
+    <cache-path name="pdt_exports" path="exports/" />
+</paths>

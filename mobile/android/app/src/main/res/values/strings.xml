@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">电源设计工具箱</string>
+    <string name="title_activity_main">电源设计工具箱</string>
+    <string name="package_name">io.github.user2331701435.powerdesign</string>
+    <string name="custom_url_scheme">io.github.user2331701435.powerdesign</string>
+</resources>

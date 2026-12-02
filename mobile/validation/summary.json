@@ -1,0 +1,219 @@
+{
+  "scope": "Offline mobile test build; software evidence only. Native Android operation and iOS build/signing are not qualified.",
+  "desktop_baseline_commit": "5269d9697c965af2435c111591c6bb90e9ef314d",
+  "branch": "feat/mobile-offline",
+  "source_archive_sha256": "133df994e698b7cd50a425c95454e0ff0ceb8fdb400273848b05ce0463f7923b",
+  "apk": {
+    "bytes": 86436207,
+    "sha256": "9044b96671dc301887b54e650a619c3b36eee19deeb7f2bd9c9c9eea19135196",
+    "offline_runtime_files_verified": 184,
+    "web_assets_verified": 193,
+    "pyodide": "314.0.8",
+    "python": "3.14.2",
+    "no_internet_permission": true
+  },
+  "tests": {
+    "cpython": {
+      "passed": 164,
+      "elapsed_s": 22.01,
+      "exit_code": 0
+    },
+    "wasm": {
+      "type": "test_summary",
+      "passed": 136,
+      "failed": 0,
+      "total": 136,
+      "timeout_ms": 60000,
+      "psfb_timeout_ms": 600000,
+      "network": "fetch disabled; disk assets only",
+      "runtime": "314.0.8",
+      "source_sha256": "133df994e698b7cd50a425c95454e0ff0ceb8fdb400273848b05ce0463f7923b"
+    },
+    "browser_ui": {
+      "browser": "151.0.7922.34",
+      "testedArtifact": {
+        "source": "133df994e698b7cd50a425c95454e0ff0ceb8fdb400273848b05ce0463f7923b",
+        "index": "607430618304708f556c9ccfde4e0ce78e532d78c2d381465ee4b8b2d726472c"
+      },
+      "checks": [
+        "home-390",
+        "T22-390",
+        "UI result export payload",
+        "save project",
+        "invalid CCM rejected; stale exports hidden",
+        "save/reload/reopen recomputes",
+        "UI HTML report export payload",
+        "T23 UI",
+        "T24 UI",
+        "desktop T01 import/recompute",
+        "workspace-360",
+        "workspace-430",
+        "workspace-768",
+        "RCD calculator through UI",
+        "cancel heavy calculation and recover",
+        "home-360",
+        "bundled GPL license text readable without external navigation",
+        "schematic sanitizer removes executable HTML and external resources",
+        "non-PSD linear_fm preserved in form and calculation",
+        "cross-module CLI saved and reopened under correct tool",
+        "cross-module JSON reload/reopen and modulation project preserved",
+        "core schematic displays as a self-contained inert SVG image",
+        "desktop T01 exported identity preserved across JSON transport",
+        "desktop suggestion project import/save/reload preserves typed identity and provenance"
+      ],
+      "externalRequests": [],
+      "pageErrors": [],
+      "downloadFailures": [
+        "canceled",
+        "canceled"
+      ],
+      "downloadEvidence": "Payloads captured at Blob creation. This headless environment cancels even a minimal standalone download; OS file delivery is not verified by this test."
+    },
+    "browser_engine": {
+      "browser": "151.0.7922.34",
+      "testedArtifact": "133df994e698b7cd50a425c95454e0ff0ceb8fdb400273848b05ce0463f7923b",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "externalRequests": [],
+      "localAssetCount": 58,
+      "receipts": [
+        {
+          "action": "init",
+          "ok": true,
+          "seconds": 3.172
+        },
+        {
+          "action": "catalog",
+          "ok": true,
+          "seconds": 0.309
+        },
+        {
+          "action": "powerstage.calculate",
+          "ok": true,
+          "seconds": 12.755
+        },
+        {
+          "action": "powerstage.save",
+          "ok": true,
+          "seconds": 0.026
+        },
+        {
+          "action": "powerstage.load",
+          "ok": true,
+          "seconds": 0.168
+        },
+        {
+          "action": "powerstage.report",
+          "ok": true,
+          "seconds": 0.174
+        },
+        {
+          "action": "files.read",
+          "ok": true,
+          "seconds": 0.057
+        },
+        {
+          "action": "powerstage.calculate",
+          "ok": false,
+          "seconds": 0.01,
+          "error": {
+            "type": "ModelDomainError",
+            "message": "Synchronous Buck requires strictly positive inductor-current CCM; BCM, DCM and reverse current are unsupported"
+          }
+        },
+        {
+          "action": "files.write",
+          "ok": false,
+          "seconds": 0.006,
+          "error": {
+            "type": "ValueError",
+            "message": "User file paths must stay inside /mobilefs"
+          }
+        },
+        {
+          "action": "powerstage.calculate",
+          "ok": true,
+          "seconds": 0.226
+        },
+        {
+          "action": "powerstage.calculate",
+          "ok": true,
+          "seconds": 0.318
+        },
+        {
+          "action": "powerstage.calculate",
+          "ok": true,
+          "seconds": 0.321
+        },
+        {
+          "action": "ttpl.analyze",
+          "ok": true,
+          "seconds": 0.135
+        },
+        {
+          "action": "llc.analyze",
+          "ok": true,
+          "seconds": 1.394
+        },
+        {
+          "action": "cli",
+          "ok": true,
+          "seconds": 2.317
+        },
+        {
+          "action": "powerstage.load",
+          "ok": true,
+          "seconds": 16.558
+        }
+      ],
+      "progress": [
+        "正在启动离线 Python 计算环境…",
+        "正在载入本地报表与文件格式支持…",
+        "离线计算环境已就绪",
+        "正在载入本机计算库：numpy、scipy、matplotlib、pandas、click、rich、pydantic"
+      ]
+    },
+    "guided_dynamic_chains": {
+      "passed": 2,
+      "scope": "LLC and TTPL candidate -> Apply -> replay, with tampered-target rejection"
+    },
+    "node_project_context": {
+      "passed": 3
+    },
+    "legacy_topology_regression": {
+      "passed": 145
+    }
+  },
+  "android_native": {
+    "candidate_installed": true,
+    "launch_request_accepted": true,
+    "calculation_verified": false,
+    "share_verified": false,
+    "final_apk_reinstalled": false,
+    "environment": "API 35 Google APIs x86_64, WebView 124.0.6367.219, TCG without KVM",
+    "observed": "System ANR and Chromium CrRendererMain SIGTRAP. A minimal WebView comparison was inconclusive. Cause is unconfirmed; no inference about physical phones."
+  },
+  "ios": {
+    "project_generated": true,
+    "minimum_os": "16.4",
+    "xcode_build_verified": false,
+    "signed_ipa": false,
+    "device_tested": false
+  },
+  "unsupported": [
+    "Native gcc compile/run verification",
+    "Native ngspice process/shared-library simulation",
+    "Instrument acquisition",
+    "Online database search and network/MCP services",
+    "Qt desktop windows",
+    "pdfplumber/pypdfium2 native page rendering"
+  ],
+  "notes": [
+    "C99 and netlist generation are not compilation or circuit-simulation evidence.",
+    "Legacy PFC MOSFET CLI remains built-in-only; mobile library.evaluate explicitly binds user records to original kernels.",
+    "Browser export payloads were verified, but this headless environment cancels downloads even in a minimal standalone probe; OS delivery is not verified.",
+    "The finite-Coss PSFB example completed in 291.19 seconds under concurrent final-test load; the earlier isolated run completed in 177.26 seconds. These are environment observations, not phone-performance guarantees."
+  ]
+}

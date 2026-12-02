@@ -1,0 +1,967 @@
+{
+  "summary": {
+    "type": "test_summary",
+    "passed": 136,
+    "failed": 0,
+    "total": 136,
+    "timeout_ms": 60000,
+    "psfb_timeout_ms": 600000,
+    "network": "fetch disabled; disk assets only",
+    "runtime": "314.0.8",
+    "source_sha256": "133df994e698b7cd50a425c95454e0ff0ceb8fdb400273848b05ce0463f7923b"
+  },
+  "cases": [
+    {
+      "id": "psd-buck-loop",
+      "module": "powerstage",
+      "action": "powerstage.calculate",
+      "seconds": 14.738647147,
+      "ok": true
+    },
+    {
+      "id": "psd-buck",
+      "module": "powerstage",
+      "action": "powerstage.calculate",
+      "seconds": 0.07339744399999835,
+      "ok": true
+    },
+    {
+      "id": "psd-boost",
+      "module": "powerstage",
+      "action": "powerstage.calculate",
+      "seconds": 0.08854151300000013,
+      "ok": true
+    },
+    {
+      "id": "psd-flyback",
+      "module": "powerstage",
+      "action": "powerstage.calculate",
+      "seconds": 0.06823913700000048,
+      "ok": true
+    },
+    {
+      "id": "psd-synchronous-buck-synthetic",
+      "module": "powerstage",
+      "action": "powerstage.calculate",
+      "seconds": 0.061499414999998406,
+      "ok": true
+    },
+    {
+      "id": "psd-synchronous-buck-datasheet",
+      "module": "powerstage",
+      "action": "powerstage.calculate",
+      "seconds": 0.050626420000000505,
+      "ok": true
+    },
+    {
+      "id": "psd-four-switch-buck",
+      "module": "powerstage",
+      "action": "powerstage.calculate",
+      "seconds": 0.0802579250000017,
+      "ok": true
+    },
+    {
+      "id": "psd-four-switch-boost",
+      "module": "powerstage",
+      "action": "powerstage.calculate",
+      "seconds": 0.07422671700000137,
+      "ok": true
+    },
+    {
+      "id": "psd-four-switch-unity",
+      "module": "powerstage",
+      "action": "powerstage.calculate",
+      "seconds": 0.06663207899999907,
+      "ok": true
+    },
+    {
+      "id": "psd-active-clamp-flyback",
+      "module": "powerstage",
+      "action": "powerstage.calculate",
+      "seconds": 0.1919493369999982,
+      "ok": true
+    },
+    {
+      "id": "psd-psfb-finite-coss",
+      "module": "powerstage",
+      "action": "powerstage.calculate",
+      "seconds": 291.186582195,
+      "ok": true
+    },
+    {
+      "id": "psd-qr-delayed-valley",
+      "module": "powerstage",
+      "action": "powerstage.calculate",
+      "seconds": 4.028246534000035,
+      "ok": true
+    },
+    {
+      "id": "psd-two-switch-floating-nodes",
+      "module": "powerstage",
+      "action": "powerstage.calculate",
+      "seconds": 48.312994093000015,
+      "ok": true
+    },
+    {
+      "id": "psd-half-bridge-dcm-suggestion",
+      "module": "powerstage",
+      "action": "powerstage.calculate",
+      "seconds": 0.19375003499997548,
+      "ok": true
+    },
+    {
+      "id": "psd-push-pull-joint-ccm-suggestion",
+      "module": "powerstage",
+      "action": "powerstage.calculate",
+      "seconds": 0.13927352700004123,
+      "ok": true
+    },
+    {
+      "id": "psd-psfb-magnetizing-suggestion",
+      "module": "powerstage",
+      "action": "powerstage.calculate",
+      "seconds": 0.1856056310000131,
+      "ok": true
+    },
+    {
+      "id": "psd-T03",
+      "module": "powerstage",
+      "action": "powerstage.calculate",
+      "seconds": 0.052792321000015366,
+      "ok": true
+    },
+    {
+      "id": "psd-T05",
+      "module": "powerstage",
+      "action": "powerstage.calculate",
+      "seconds": 0.06265283899998758,
+      "ok": true
+    },
+    {
+      "id": "psd-T06",
+      "module": "powerstage",
+      "action": "powerstage.calculate",
+      "seconds": 0.06722169000003488,
+      "ok": true
+    },
+    {
+      "id": "psd-T07",
+      "module": "powerstage",
+      "action": "powerstage.calculate",
+      "seconds": 0.06674229300004662,
+      "ok": true
+    },
+    {
+      "id": "psd-T08",
+      "module": "powerstage",
+      "action": "powerstage.calculate",
+      "seconds": 0.06841228200000478,
+      "ok": true
+    },
+    {
+      "id": "psd-T10",
+      "module": "powerstage",
+      "action": "powerstage.calculate",
+      "seconds": 0.08497022600000491,
+      "ok": true
+    },
+    {
+      "id": "psd-T12",
+      "module": "powerstage",
+      "action": "powerstage.calculate",
+      "seconds": 0.09619668500003171,
+      "ok": true
+    },
+    {
+      "id": "psd-T13",
+      "module": "powerstage",
+      "action": "powerstage.calculate",
+      "seconds": 0.10705024400004186,
+      "ok": true
+    },
+    {
+      "id": "psd-T14",
+      "module": "powerstage",
+      "action": "powerstage.calculate",
+      "seconds": 0.10784837200003676,
+      "ok": true
+    },
+    {
+      "id": "psd-T15",
+      "module": "powerstage",
+      "action": "powerstage.calculate",
+      "seconds": 0.13116996099997777,
+      "ok": true
+    },
+    {
+      "id": "psd-T16",
+      "module": "powerstage",
+      "action": "powerstage.calculate",
+      "seconds": 0.12011285699997097,
+      "ok": true
+    },
+    {
+      "id": "psd-T17",
+      "module": "powerstage",
+      "action": "powerstage.calculate",
+      "seconds": 0.12665623099997175,
+      "ok": true
+    },
+    {
+      "id": "psd-T04",
+      "module": "powerstage",
+      "action": "powerstage.calculate",
+      "seconds": 4.988395893000008,
+      "ok": true
+    },
+    {
+      "id": "psd-T19",
+      "module": "powerstage",
+      "action": "powerstage.calculate",
+      "seconds": 0.09629040100000566,
+      "ok": true
+    },
+    {
+      "id": "psd-T20",
+      "module": "powerstage",
+      "action": "llc.analyze",
+      "seconds": 0.9647024760000058,
+      "ok": true
+    },
+    {
+      "id": "psd-T21",
+      "module": "powerstage",
+      "action": "llc.analyze",
+      "seconds": 1.5052054280000158,
+      "ok": true
+    },
+    {
+      "id": "psd-loop",
+      "module": "powerstage",
+      "action": "powerstage.loop",
+      "seconds": 0.1167793529999908,
+      "ok": true
+    },
+    {
+      "id": "psd-suggest",
+      "module": "powerstage",
+      "action": "powerstage.suggest",
+      "seconds": 0.013860382999991998,
+      "ok": true
+    },
+    {
+      "id": "psd-corners",
+      "module": "powerstage",
+      "action": "powerstage.corners",
+      "seconds": 0.05191001499997219,
+      "ok": true
+    },
+    {
+      "id": "llc-baseline",
+      "module": "llc",
+      "action": "llc.analyze",
+      "seconds": 1.3901489430000074,
+      "ok": true
+    },
+    {
+      "id": "llc-waveforms",
+      "module": "llc",
+      "action": "cli",
+      "seconds": 8.74451306300005,
+      "ok": true
+    },
+    {
+      "id": "llc-optimization",
+      "module": "llc",
+      "action": "llc.optimize",
+      "seconds": 7.4732575940000245,
+      "ok": true
+    },
+    {
+      "id": "ttpl-sizing",
+      "module": "pfc",
+      "action": "ttpl.analyze",
+      "seconds": 0.1546683099999791,
+      "ok": true
+    },
+    {
+      "id": "pfc-run",
+      "module": "pfc",
+      "action": "cli",
+      "seconds": 0.12349576300004264,
+      "ok": true
+    },
+    {
+      "id": "ttpl-loop",
+      "module": "pfc",
+      "action": "cli",
+      "seconds": 11.69131487500004,
+      "ok": true
+    },
+    {
+      "id": "vienna-baseline",
+      "module": "vienna",
+      "action": "cli",
+      "seconds": 28.63524609900004,
+      "ok": true
+    },
+    {
+      "id": "dab-baseline",
+      "module": "dab",
+      "action": "dab.analyze",
+      "seconds": 0.06878874300001189,
+      "ok": true
+    },
+    {
+      "id": "control-pi",
+      "module": "control",
+      "action": "cli",
+      "seconds": 0.01647486699995352,
+      "ok": true
+    },
+    {
+      "id": "control-filter",
+      "module": "control",
+      "action": "cli",
+      "seconds": 0.011368832000007387,
+      "ok": true
+    },
+    {
+      "id": "codegen-llc",
+      "module": "codegen",
+      "action": "cli",
+      "seconds": 1.6068311259999755,
+      "ok": true
+    },
+    {
+      "id": "web-control-plant",
+      "module": "web-control",
+      "action": "web.control.plant",
+      "seconds": 0.4383089209999889,
+      "ok": true
+    },
+    {
+      "id": "web-control-compensator",
+      "module": "web-control",
+      "action": "web.control.compensator",
+      "seconds": 2.321038615999976,
+      "ok": true
+    },
+    {
+      "id": "web-control-bode",
+      "module": "web-control",
+      "action": "web.control.bode",
+      "seconds": 0.5625759720000205,
+      "ok": true
+    },
+    {
+      "id": "web-control-loop",
+      "module": "web-control",
+      "action": "web.control.loop_gain",
+      "seconds": 0.1585870949999662,
+      "ok": true
+    },
+    {
+      "id": "web-control-digital",
+      "module": "web-control",
+      "action": "web.control.digital_controller",
+      "seconds": 0.015459605000040028,
+      "ok": true
+    },
+    {
+      "id": "web-control-protection",
+      "module": "web-control",
+      "action": "web.control.protection",
+      "seconds": 0.011112259999965318,
+      "ok": true
+    },
+    {
+      "id": "web-control-report",
+      "module": "web-control",
+      "action": "web.control.report",
+      "seconds": 2.8003894449999787,
+      "ok": true
+    },
+    {
+      "id": "llc-pdf",
+      "module": "web-control",
+      "action": "llc.report",
+      "seconds": 1.9833768009999766,
+      "ok": true
+    },
+    {
+      "id": "llc-xlsx",
+      "module": "web-control",
+      "action": "llc.report",
+      "seconds": 2.1004269680000145,
+      "ok": true
+    },
+    {
+      "id": "toolbox.X01",
+      "module": "toolbox",
+      "action": "toolbox.calculate",
+      "seconds": 0.0339653330000001,
+      "ok": true
+    },
+    {
+      "id": "toolbox.X02",
+      "module": "toolbox",
+      "action": "toolbox.calculate",
+      "seconds": 0.008709709000017028,
+      "ok": true
+    },
+    {
+      "id": "toolbox.X03",
+      "module": "toolbox",
+      "action": "toolbox.calculate",
+      "seconds": 0.007978617000044324,
+      "ok": true
+    },
+    {
+      "id": "toolbox.X04",
+      "module": "toolbox",
+      "action": "toolbox.calculate",
+      "seconds": 0.008282626000000164,
+      "ok": true
+    },
+    {
+      "id": "toolbox.X05",
+      "module": "toolbox",
+      "action": "toolbox.calculate",
+      "seconds": 0.008959600000001957,
+      "ok": true
+    },
+    {
+      "id": "toolbox.X06",
+      "module": "toolbox",
+      "action": "toolbox.calculate",
+      "seconds": 0.00927756000001682,
+      "ok": true
+    },
+    {
+      "id": "toolbox.X07",
+      "module": "toolbox",
+      "action": "toolbox.calculate",
+      "seconds": 0.00912055799999507,
+      "ok": true
+    },
+    {
+      "id": "toolbox.X08",
+      "module": "toolbox",
+      "action": "toolbox.calculate",
+      "seconds": 0.009017394999973475,
+      "ok": true
+    },
+    {
+      "id": "toolbox.X09",
+      "module": "toolbox",
+      "action": "toolbox.calculate",
+      "seconds": 0.008889504999970085,
+      "ok": true
+    },
+    {
+      "id": "toolbox.X10",
+      "module": "toolbox",
+      "action": "toolbox.calculate",
+      "seconds": 0.00795266900002025,
+      "ok": true
+    },
+    {
+      "id": "toolbox.X12",
+      "module": "toolbox",
+      "action": "toolbox.calculate",
+      "seconds": 0.03512284700002056,
+      "ok": true
+    },
+    {
+      "id": "toolbox.G04",
+      "module": "toolbox",
+      "action": "toolbox.calculate",
+      "seconds": 0.009674051999987568,
+      "ok": true
+    },
+    {
+      "id": "fra.analyze",
+      "module": "fra",
+      "action": "fra.analyze",
+      "seconds": 0.02113452999998117,
+      "ok": true
+    },
+    {
+      "id": "fra.auto_design",
+      "module": "fra",
+      "action": "fra.auto_design",
+      "seconds": 0.1621976029999787,
+      "ok": true
+    },
+    {
+      "id": "fra.fit",
+      "module": "fra",
+      "action": "fra.fit",
+      "seconds": 0.13699028500000712,
+      "ok": true
+    },
+    {
+      "id": "fra.import",
+      "module": "fra",
+      "action": "fra.import",
+      "seconds": 0.014746428999991621,
+      "ok": true
+    },
+    {
+      "id": "fra.deembed",
+      "module": "fra",
+      "action": "fra.deembed",
+      "seconds": 0.01425992900005076,
+      "ok": true
+    },
+    {
+      "id": "fra.tuning_map",
+      "module": "fra",
+      "action": "fra.tuning_map",
+      "seconds": 0.0788389619999798,
+      "ok": true
+    },
+    {
+      "id": "fra.tuning_save",
+      "module": "fra",
+      "action": "fra.tuning_save",
+      "seconds": 0.07752864099998259,
+      "ok": true
+    },
+    {
+      "id": "fra.tuning_load",
+      "module": "fra",
+      "action": "fra.tuning_load",
+      "seconds": 0.06443875600001775,
+      "ok": true
+    },
+    {
+      "id": "fra.loop_session",
+      "module": "fra",
+      "action": "fra.loop_session",
+      "seconds": 0.048639525999955364,
+      "ok": true
+    },
+    {
+      "id": "fra.loop_save",
+      "module": "fra",
+      "action": "fra.loop_save",
+      "seconds": 0.047195367999956946,
+      "ok": true
+    },
+    {
+      "id": "fra.loop_load",
+      "module": "fra",
+      "action": "fra.loop_load",
+      "seconds": 0.038227206000010484,
+      "ok": true
+    },
+    {
+      "id": "fra.research_export",
+      "module": "fra",
+      "action": "fra.research_export",
+      "seconds": 0.08571571600000606,
+      "ok": true
+    },
+    {
+      "id": "three_phase.simulate",
+      "module": "three_phase",
+      "action": "three_phase.simulate",
+      "seconds": 3.776348609000037,
+      "ok": true
+    },
+    {
+      "id": "three_phase.loops",
+      "module": "three_phase",
+      "action": "three_phase.loops",
+      "seconds": 0.18943457599997054,
+      "ok": true
+    },
+    {
+      "id": "three_phase.candidate",
+      "module": "three_phase",
+      "action": "three_phase.candidate",
+      "seconds": 0.1959001339999959,
+      "ok": true
+    },
+    {
+      "id": "three_phase.scan",
+      "module": "three_phase",
+      "action": "three_phase.scan",
+      "seconds": 0.17463171999994664,
+      "ok": true
+    },
+    {
+      "id": "pll.compare",
+      "module": "three_phase",
+      "action": "pll.compare",
+      "seconds": 1.8471302060000017,
+      "ok": true
+    },
+    {
+      "id": "three_phase.performance",
+      "module": "three_phase",
+      "action": "three_phase.performance",
+      "seconds": 2.793373617999954,
+      "ok": true
+    },
+    {
+      "id": "dab.optimize",
+      "module": "dab_optimization",
+      "action": "dab.optimize",
+      "seconds": 0.10564690499997233,
+      "ok": true
+    },
+    {
+      "id": "dab.metrics",
+      "module": "dab_optimization",
+      "action": "dab.metrics",
+      "seconds": 0.009376527999993414,
+      "ok": true
+    },
+    {
+      "id": "magnetics.area_product",
+      "module": "magnetics",
+      "action": "magnetics.area_product",
+      "seconds": 0.015182886999973562,
+      "ok": true
+    },
+    {
+      "id": "magnetics.recommend_core",
+      "module": "magnetics",
+      "action": "magnetics.recommend_core",
+      "seconds": 0.01493728899996495,
+      "ok": true
+    },
+    {
+      "id": "magnetics.transformer",
+      "module": "magnetics",
+      "action": "magnetics.transformer",
+      "seconds": 0.31613650299998697,
+      "ok": true
+    },
+    {
+      "id": "magnetics.litz",
+      "module": "magnetics",
+      "action": "magnetics.litz",
+      "seconds": 0.008777011000027415,
+      "ok": true
+    },
+    {
+      "id": "magnetics.skin_depth",
+      "module": "magnetics",
+      "action": "magnetics.skin_depth",
+      "seconds": 0.009351456000003963,
+      "ok": true
+    },
+    {
+      "id": "magnetics.impedance_fit",
+      "module": "magnetics",
+      "action": "magnetics.impedance_fit",
+      "seconds": 0.051968460000003686,
+      "ok": true
+    },
+    {
+      "id": "magnetics.core_loss",
+      "module": "magnetics",
+      "action": "magnetics.core_loss",
+      "seconds": 0.00930425099999411,
+      "ok": true
+    },
+    {
+      "id": "control.quasi_pr",
+      "module": "quasi_pr",
+      "action": "control.quasi_pr",
+      "seconds": 0.11852607700001681,
+      "ok": true
+    },
+    {
+      "id": "database.read",
+      "module": "databases",
+      "action": "database.read",
+      "seconds": 0.014312533999967854,
+      "ok": true
+    },
+    {
+      "id": "database.list",
+      "module": "databases",
+      "action": "database.list",
+      "seconds": 0.009389487000007649,
+      "ok": true
+    },
+    {
+      "id": "engineering.dab.voltage_loop",
+      "module": "engineering-dab",
+      "action": "engineering.dab.voltage_loop",
+      "seconds": 0.1484262619999936,
+      "ok": true
+    },
+    {
+      "id": "engineering.dab.voltage_simulate",
+      "module": "engineering-dab",
+      "action": "engineering.dab.voltage_simulate",
+      "seconds": 0.2003109580000164,
+      "ok": true
+    },
+    {
+      "id": "engineering.dab.voltage_scan",
+      "module": "engineering-dab",
+      "action": "engineering.dab.voltage_scan",
+      "seconds": 0.13739207599998918,
+      "ok": true
+    },
+    {
+      "id": "engineering.dab.voltage_candidate",
+      "module": "engineering-dab",
+      "action": "engineering.dab.voltage_candidate",
+      "seconds": 0.13607431599998382,
+      "ok": true
+    },
+    {
+      "id": "engineering.ttpl.analysis",
+      "module": "engineering-ttpl",
+      "action": "engineering.ttpl.analysis",
+      "seconds": 0.0668973700000206,
+      "ok": true
+    },
+    {
+      "id": "engineering.ttpl.waveforms",
+      "module": "engineering-ttpl",
+      "action": "engineering.ttpl.waveforms",
+      "seconds": 2.070525535999972,
+      "ok": true
+    },
+    {
+      "id": "engineering.ttpl.session",
+      "module": "engineering-ttpl",
+      "action": "engineering.ttpl.session",
+      "seconds": 0.07837706700002309,
+      "ok": true
+    },
+    {
+      "id": "engineering.ttpl.tune_current",
+      "module": "engineering-ttpl",
+      "action": "engineering.ttpl.tune_current",
+      "seconds": 0.25384920299996155,
+      "ok": true
+    },
+    {
+      "id": "engineering.vienna.analysis",
+      "module": "engineering-vienna",
+      "action": "engineering.vienna.analysis",
+      "seconds": 0.07025696800003062,
+      "ok": true
+    },
+    {
+      "id": "engineering.vienna.waveforms",
+      "module": "engineering-vienna",
+      "action": "engineering.vienna.waveforms",
+      "seconds": 3.425047515000042,
+      "ok": true
+    },
+    {
+      "id": "engineering.vienna.session",
+      "module": "engineering-vienna",
+      "action": "engineering.vienna.session",
+      "seconds": 0.06862515899998835,
+      "ok": true
+    },
+    {
+      "id": "engineering.vienna.exact_controller",
+      "module": "engineering-vienna",
+      "action": "engineering.vienna.exact_controller",
+      "seconds": 0.06196129900001688,
+      "ok": true
+    },
+    {
+      "id": "engineering.llc.analysis",
+      "module": "engineering-llc-loop",
+      "action": "engineering.llc.analysis",
+      "seconds": 0.056763733999978284,
+      "ok": true
+    },
+    {
+      "id": "engineering.llc.session",
+      "module": "engineering-llc-loop",
+      "action": "engineering.llc.session",
+      "seconds": 0.10023257599998033,
+      "ok": true
+    },
+    {
+      "id": "engineering.runtime.sampler",
+      "module": "engineering-runtime",
+      "action": "engineering.runtime.sampler",
+      "seconds": 0.011151407999976073,
+      "ok": true
+    },
+    {
+      "id": "engineering.runtime.transfer",
+      "module": "engineering-runtime",
+      "action": "engineering.runtime.transfer",
+      "seconds": 0.019725271000002976,
+      "ok": true
+    },
+    {
+      "id": "engineering.runtime.fm",
+      "module": "engineering-runtime",
+      "action": "engineering.runtime.fm",
+      "seconds": 0.010476329000026454,
+      "ok": true
+    },
+    {
+      "id": "engineering.runtime.fm_lut",
+      "module": "engineering-runtime",
+      "action": "engineering.runtime.fm_lut",
+      "seconds": 0.011407297999947332,
+      "ok": true
+    },
+    {
+      "id": "engineering.runtime.closed_loop",
+      "module": "engineering-runtime",
+      "action": "engineering.runtime.closed_loop",
+      "seconds": 0.04691527500003576,
+      "ok": true
+    },
+    {
+      "id": "engineering.guided.review",
+      "module": "engineering-guided",
+      "action": "engineering.guided.review",
+      "seconds": 0.07594948700000533,
+      "ok": true
+    },
+    {
+      "id": "engineering.guided.analyze.llc",
+      "module": "engineering-guided",
+      "action": "engineering.guided.analyze",
+      "seconds": 0.6364604790000012,
+      "ok": true
+    },
+    {
+      "id": "engineering.guided.candidate.llc",
+      "module": "engineering-guided",
+      "action": "engineering.guided.candidate",
+      "seconds": 0.18634592000005068,
+      "ok": true
+    },
+    {
+      "id": "engineering.guided.apply.llc",
+      "module": "engineering-guided",
+      "action": "engineering.guided.apply",
+      "seconds": 0.7950931930000079,
+      "ok": true
+    },
+    {
+      "id": "engineering.guided.session.llc",
+      "module": "engineering-guided",
+      "action": "engineering.guided.session",
+      "seconds": 0.7268396889999859,
+      "ok": true
+    },
+    {
+      "id": "engineering.guided.analyze.ttpl",
+      "module": "engineering-guided",
+      "action": "engineering.guided.analyze",
+      "seconds": 0.38273554999998305,
+      "ok": true
+    },
+    {
+      "id": "engineering.guided.candidate.ttpl",
+      "module": "engineering-guided",
+      "action": "engineering.guided.candidate",
+      "seconds": 0.1352685540000093,
+      "ok": true
+    },
+    {
+      "id": "engineering.guided.apply.ttpl",
+      "module": "engineering-guided",
+      "action": "engineering.guided.apply",
+      "seconds": 0.3951465740000131,
+      "ok": true
+    },
+    {
+      "id": "engineering.guided.session.ttpl",
+      "module": "engineering-guided",
+      "action": "engineering.guided.session",
+      "seconds": 0.36610527000000004,
+      "ok": true
+    },
+    {
+      "id": "library-save-llc_primary",
+      "module": "user-library",
+      "action": "library.upsert",
+      "seconds": 0.01624531999998726,
+      "ok": true
+    },
+    {
+      "id": "library-evaluate-llc_primary",
+      "module": "user-library",
+      "action": "library.evaluate",
+      "seconds": 1.3353163419999765,
+      "ok": true
+    },
+    {
+      "id": "library-save-llc_sr",
+      "module": "user-library",
+      "action": "library.upsert",
+      "seconds": 0.018527121999999507,
+      "ok": true
+    },
+    {
+      "id": "library-evaluate-llc_sr",
+      "module": "user-library",
+      "action": "library.evaluate",
+      "seconds": 1.398701202999975,
+      "ok": true
+    },
+    {
+      "id": "library-save-pfc_mosfet",
+      "module": "user-library",
+      "action": "library.upsert",
+      "seconds": 0.01599381400004495,
+      "ok": true
+    },
+    {
+      "id": "library-evaluate-pfc_mosfet",
+      "module": "user-library",
+      "action": "library.evaluate",
+      "seconds": 0.011872723999957088,
+      "ok": true
+    },
+    {
+      "id": "library-save-pfc_core",
+      "module": "user-library",
+      "action": "library.upsert",
+      "seconds": 0.01380332599999383,
+      "ok": true
+    },
+    {
+      "id": "library-evaluate-pfc_core",
+      "module": "user-library",
+      "action": "library.evaluate",
+      "seconds": 0.027866978999983985,
+      "ok": true
+    },
+    {
+      "id": "library-save-pfc_material",
+      "module": "user-library",
+      "action": "library.upsert",
+      "seconds": 0.013606188000005204,
+      "ok": true
+    },
+    {
+      "id": "library-evaluate-pfc_material",
+      "module": "user-library",
+      "action": "library.evaluate",
+      "seconds": 0.010176003000000492,
+      "ok": true
+    },
+    {
+      "id": "library-list",
+      "module": "user-library",
+      "action": "library.list",
+      "seconds": 0.011437427000026219,
+      "ok": true
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "scope": "CPython integration; no Android/iOS or hardware claim",
+  "baseline_core_commit": "5269d9697c965af2435c111591c6bb90e9ef314d",
+  "command": "PYTHONPATH=mobile/python:. python -m pytest mobile/python/tests mobile/tests/test_toolbox.py -o addopts='' -q",
+  "result": {
+    "passed": 164,
+    "elapsed_s": 22.01,
+    "exit_code": 0
+  },
+  "catalog": {
+    "modules": 22,
+    "examples": 136,
+    "globally_unique_example_ids": 136
+  },
+  "python": "3.12.16",
+  "packages": {
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "matplotlib": "3.11.2",
+    "pandas": "3.1.2",
+    "fpdf2": "2.9.0",
+    "pydantic": "2.14.4",
+    "openpyxl": "3.1.5",
+    "pytest": "9.2.0"
+  },
+  "source_sha256": {
+    "mobile_bridge.py": "367c094044ffa325eb2d6957fe2c095d966bcc310e777b381ce4bbc4933cfba5",
+    "mobile_engineering.py": "14fbc0bfb71cb6eb39f76da3517250bb93964d45484dc87f99aeaaca0acb9a73",
+    "mobile_toolbox.py": "0be796b653593d7f902dd54dfac681caa704603bb84a139bdcddd56cfe34adcb",
+    "mobile_library.py": "abce428c62ed390c2a3114f6dec9793be5ef095c6d488ee60330be3f4cd72e18",
+    "mobile_transport.py": "c67e92e46dfc438dfa57b1c3062b45e8bdce3e52e38581aceb5160ea06155038"
+  },
+  "validated_workflows": [
+    "T22 independent duty/RMS/conduction reference; missing loss terms remain unknown",
+    "T01/T22/T23/T24 save/reopen/recompute/HTML report",
+    "All declared CLI path options confined to mobilefs, native processes unavailable",
+    "Real Node JSON candidate->Apply->next-request analysis for LLC and TTPL, plus stale-target rejection",
+    "Original desktop saved-project number types and identities preserved across real Node JSON",
+    "Private MOSFET/core/material CRUD/import/export and actual selected-record calculation, public reference files unchanged",
+    "FRA PI maps, exact-loop sessions, stale-source checks and replayable research exports"
+  ],
+  "remaining_platform_checks": [
+    "Final packaged Pyodide/WebView full example sweep",
+    "Android and iOS physical-device qualification",
+    "Finite-Coss PSFB mobile runtime performance; previous WASM run exceeded 60 seconds"
+  ],
+  "unavailable_native_features": [
+    "Host gcc execution/compiled verification",
+    "Native/shared-library ngspice",
+    "Desktop Qt windows",
+    "Online catalogue lookup",
+    "pdfplumber/pypdfium2 rendering"
+  ]
+}

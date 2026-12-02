@@ -1,0 +1,1181 @@
+{
+  "schema": 1,
+  "scope": "Node-hosted packaged Pyodide WASM; no physical-phone or measurement claim",
+  "source_archive_sha256": "133df994e698b7cd50a425c95454e0ff0ceb8fdb400273848b05ce0463f7923b",
+  "runtime_manifest_sha256": "cbf106b97ec92497c32e65cbc25b08868c843479af6fd6cab32a98bec2ec38ac",
+  "runtime": {
+    "pyodide": "314.0.8",
+    "python": "3.14.2",
+    "node": "24.22.3",
+    "platform": "Linux x64"
+  },
+  "network": "All fetch calls throw; runtime and package wheels loaded only from packaged disk assets.",
+  "persistence": "Node tests use in-memory FS. Persistent IDBFS and actual UI are independently tested by the browser tests.",
+  "examples": {
+    "type": "test_summary",
+    "passed": 136,
+    "failed": 0,
+    "total": 136,
+    "timeout_ms": 60000,
+    "psfb_timeout_ms": 600000,
+    "network": "fetch disabled; disk assets only",
+    "runtime": "314.0.8",
+    "source_sha256": "133df994e698b7cd50a425c95454e0ff0ceb8fdb400273848b05ce0463f7923b"
+  },
+  "module_counts": {
+    "codegen": 1,
+    "control": 2,
+    "dab": 1,
+    "dab_optimization": 2,
+    "databases": 2,
+    "engineering-dab": 4,
+    "engineering-guided": 9,
+    "engineering-llc-loop": 2,
+    "engineering-runtime": 5,
+    "engineering-ttpl": 4,
+    "engineering-vienna": 4,
+    "fra": 12,
+    "llc": 3,
+    "magnetics": 7,
+    "pfc": 3,
+    "powerstage": 35,
+    "quasi_pr": 1,
+    "three_phase": 6,
+    "toolbox": 12,
+    "user-library": 11,
+    "vienna": 1,
+    "web-control": 9
+  },
+  "independent_references": {
+    "T01_legacy_identity": "3999e680cbe7f7dc5c19",
+    "T22_duty": 0.4166666666666667,
+    "T22_ripple_a_pp": 0.6205673758865249,
+    "T22_Q1_rms_a": 1.9399411491289738,
+    "T22_Q2_rms_a": 2.2953693225529914,
+    "T22_conduction_loss_w": 0.157308935475,
+    "absolute_tolerance": 1e-10
+  },
+  "dynamic_workflows": [
+    {
+      "workflow": "llc",
+      "ok": true,
+      "source_identity": "ea4e03c9dd312d404f4d5761f96bba57aa0e7469dde1842c051a2fb10f7a93f9",
+      "edited_candidate_rejected": true,
+      "source_sha256": "133df994e698b7cd50a425c95454e0ff0ceb8fdb400273848b05ce0463f7923b"
+    },
+    {
+      "workflow": "ttpl",
+      "ok": true,
+      "source_identity": "998f5352a61711d49a7fc86712ab295c28127acc10745c7e2763680d5fd61003",
+      "edited_candidate_rejected": true,
+      "source_sha256": "133df994e698b7cd50a425c95454e0ff0ceb8fdb400273848b05ce0463f7923b"
+    }
+  ],
+  "cpython_suite": {
+    "passed": 164,
+    "source_hashes_match": {
+      "mobile_bridge.py": true,
+      "mobile_engineering.py": true,
+      "mobile_toolbox.py": true,
+      "mobile_library.py": true,
+      "mobile_transport.py": true
+    },
+    "evidence": "mobile/python/tests/validation_summary.json",
+    "note": "Aggregate CPython suite result is kept separate from the individual WASM example records."
+  },
+  "cases": [
+    {
+      "id": "psd-buck-loop",
+      "module": "powerstage",
+      "action": "powerstage.calculate",
+      "seconds": 14.738647147,
+      "ok": true,
+      "design_id": "3999e680cbe7f7dc5c19"
+    },
+    {
+      "id": "psd-buck",
+      "module": "powerstage",
+      "action": "powerstage.calculate",
+      "seconds": 0.07339744399999835,
+      "ok": true,
+      "design_id": "3999e680cbe7f7dc5c19"
+    },
+    {
+      "id": "psd-boost",
+      "module": "powerstage",
+      "action": "powerstage.calculate",
+      "seconds": 0.08854151300000013,
+      "ok": true,
+      "design_id": "e8f7097f8a29c1e26de2"
+    },
+    {
+      "id": "psd-flyback",
+      "module": "powerstage",
+      "action": "powerstage.calculate",
+      "seconds": 0.06823913700000048,
+      "ok": true,
+      "design_id": "6be4ca272554a7c62646"
+    },
+    {
+      "id": "psd-synchronous-buck-synthetic",
+      "module": "powerstage",
+      "action": "powerstage.calculate",
+      "seconds": 0.061499414999998406,
+      "ok": true,
+      "design_id": "4db73fe8a6e2785f29e1"
+    },
+    {
+      "id": "psd-synchronous-buck-datasheet",
+      "module": "powerstage",
+      "action": "powerstage.calculate",
+      "seconds": 0.050626420000000505,
+      "ok": true,
+      "design_id": "4db73fe8a6e2785f29e1"
+    },
+    {
+      "id": "psd-four-switch-buck",
+      "module": "powerstage",
+      "action": "powerstage.calculate",
+      "seconds": 0.0802579250000017,
+      "ok": true,
+      "design_id": "9a1399f93fcfdf19652e"
+    },
+    {
+      "id": "psd-four-switch-boost",
+      "module": "powerstage",
+      "action": "powerstage.calculate",
+      "seconds": 0.07422671700000137,
+      "ok": true,
+      "design_id": "22fc7540f12c6aaf5b47"
+    },
+    {
+      "id": "psd-four-switch-unity",
+      "module": "powerstage",
+      "action": "powerstage.calculate",
+      "seconds": 0.06663207899999907,
+      "ok": true,
+      "design_id": "f40ab70d3dd2511dfabf"
+    },
+    {
+      "id": "psd-active-clamp-flyback",
+      "module": "powerstage",
+      "action": "powerstage.calculate",
+      "seconds": 0.1919493369999982,
+      "ok": true,
+      "design_id": "6c989866e11c27a9feae"
+    },
+    {
+      "id": "psd-psfb-finite-coss",
+      "module": "powerstage",
+      "action": "powerstage.calculate",
+      "seconds": 291.186582195,
+      "ok": true,
+      "design_id": "c63428576a1d829c5f3a"
+    },
+    {
+      "id": "psd-qr-delayed-valley",
+      "module": "powerstage",
+      "action": "powerstage.calculate",
+      "seconds": 4.028246534000035,
+      "ok": true,
+      "design_id": "e397684ffb477807db48"
+    },
+    {
+      "id": "psd-two-switch-floating-nodes",
+      "module": "powerstage",
+      "action": "powerstage.calculate",
+      "seconds": 48.312994093000015,
+      "ok": true,
+      "design_id": "2b81b81e85c3db3c5049"
+    },
+    {
+      "id": "psd-half-bridge-dcm-suggestion",
+      "module": "powerstage",
+      "action": "powerstage.calculate",
+      "seconds": 0.19375003499997548,
+      "ok": true,
+      "design_id": "e94f227a6f4ecdd9c3b1"
+    },
+    {
+      "id": "psd-push-pull-joint-ccm-suggestion",
+      "module": "powerstage",
+      "action": "powerstage.calculate",
+      "seconds": 0.13927352700004123,
+      "ok": true,
+      "design_id": "14813dbde5c46a98e127"
+    },
+    {
+      "id": "psd-psfb-magnetizing-suggestion",
+      "module": "powerstage",
+      "action": "powerstage.calculate",
+      "seconds": 0.1856056310000131,
+      "ok": true,
+      "design_id": "cc45ca981a7ce9f74697"
+    },
+    {
+      "id": "psd-T03",
+      "module": "powerstage",
+      "action": "powerstage.calculate",
+      "seconds": 0.052792321000015366,
+      "ok": true,
+      "design_id": "a63b084501a57895d9cb"
+    },
+    {
+      "id": "psd-T05",
+      "module": "powerstage",
+      "action": "powerstage.calculate",
+      "seconds": 0.06265283899998758,
+      "ok": true,
+      "design_id": "b44325520b7cedab3b10"
+    },
+    {
+      "id": "psd-T06",
+      "module": "powerstage",
+      "action": "powerstage.calculate",
+      "seconds": 0.06722169000003488,
+      "ok": true,
+      "design_id": "efdd775e8c2682af5866"
+    },
+    {
+      "id": "psd-T07",
+      "module": "powerstage",
+      "action": "powerstage.calculate",
+      "seconds": 0.06674229300004662,
+      "ok": true,
+      "design_id": "1d9fbfd718cac2926ee2"
+    },
+    {
+      "id": "psd-T08",
+      "module": "powerstage",
+      "action": "powerstage.calculate",
+      "seconds": 0.06841228200000478,
+      "ok": true,
+      "design_id": "a759fb74b1f264b12d8a"
+    },
+    {
+      "id": "psd-T10",
+      "module": "powerstage",
+      "action": "powerstage.calculate",
+      "seconds": 0.08497022600000491,
+      "ok": true,
+      "design_id": "70d530f47bf7d4f3beb6"
+    },
+    {
+      "id": "psd-T12",
+      "module": "powerstage",
+      "action": "powerstage.calculate",
+      "seconds": 0.09619668500003171,
+      "ok": true,
+      "design_id": "78ab20e56a3536f7d106"
+    },
+    {
+      "id": "psd-T13",
+      "module": "powerstage",
+      "action": "powerstage.calculate",
+      "seconds": 0.10705024400004186,
+      "ok": true,
+      "design_id": "dae657dad16724779730"
+    },
+    {
+      "id": "psd-T14",
+      "module": "powerstage",
+      "action": "powerstage.calculate",
+      "seconds": 0.10784837200003676,
+      "ok": true,
+      "design_id": "a225afa19b70401f7992"
+    },
+    {
+      "id": "psd-T15",
+      "module": "powerstage",
+      "action": "powerstage.calculate",
+      "seconds": 0.13116996099997777,
+      "ok": true,
+      "design_id": "02d85a285d06db9571e9"
+    },
+    {
+      "id": "psd-T16",
+      "module": "powerstage",
+      "action": "powerstage.calculate",
+      "seconds": 0.12011285699997097,
+      "ok": true,
+      "design_id": "80d6f1228821b69a72d9"
+    },
+    {
+      "id": "psd-T17",
+      "module": "powerstage",
+      "action": "powerstage.calculate",
+      "seconds": 0.12665623099997175,
+      "ok": true,
+      "design_id": "fe0820bf374bdfd56921"
+    },
+    {
+      "id": "psd-T04",
+      "module": "powerstage",
+      "action": "powerstage.calculate",
+      "seconds": 4.988395893000008,
+      "ok": true,
+      "design_id": "286d2d69ef0ab0639484"
+    },
+    {
+      "id": "psd-T19",
+      "module": "powerstage",
+      "action": "powerstage.calculate",
+      "seconds": 0.09629040100000566,
+      "ok": true,
+      "design_id": "677e0ff9d72033aed8ea"
+    },
+    {
+      "id": "psd-T20",
+      "module": "powerstage",
+      "action": "llc.analyze",
+      "seconds": 0.9647024760000058,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "psd-T21",
+      "module": "powerstage",
+      "action": "llc.analyze",
+      "seconds": 1.5052054280000158,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "psd-loop",
+      "module": "powerstage",
+      "action": "powerstage.loop",
+      "seconds": 0.1167793529999908,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "psd-suggest",
+      "module": "powerstage",
+      "action": "powerstage.suggest",
+      "seconds": 0.013860382999991998,
+      "ok": true,
+      "design_id": "e33f4cfd55deda4c2f92"
+    },
+    {
+      "id": "psd-corners",
+      "module": "powerstage",
+      "action": "powerstage.corners",
+      "seconds": 0.05191001499997219,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "llc-baseline",
+      "module": "llc",
+      "action": "llc.analyze",
+      "seconds": 1.3901489430000074,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "llc-waveforms",
+      "module": "llc",
+      "action": "cli",
+      "seconds": 8.74451306300005,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "llc-optimization",
+      "module": "llc",
+      "action": "llc.optimize",
+      "seconds": 7.4732575940000245,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "ttpl-sizing",
+      "module": "pfc",
+      "action": "ttpl.analyze",
+      "seconds": 0.1546683099999791,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "pfc-run",
+      "module": "pfc",
+      "action": "cli",
+      "seconds": 0.12349576300004264,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "ttpl-loop",
+      "module": "pfc",
+      "action": "cli",
+      "seconds": 11.69131487500004,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "vienna-baseline",
+      "module": "vienna",
+      "action": "cli",
+      "seconds": 28.63524609900004,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "dab-baseline",
+      "module": "dab",
+      "action": "dab.analyze",
+      "seconds": 0.06878874300001189,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "control-pi",
+      "module": "control",
+      "action": "cli",
+      "seconds": 0.01647486699995352,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "control-filter",
+      "module": "control",
+      "action": "cli",
+      "seconds": 0.011368832000007387,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "codegen-llc",
+      "module": "codegen",
+      "action": "cli",
+      "seconds": 1.6068311259999755,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "web-control-plant",
+      "module": "web-control",
+      "action": "web.control.plant",
+      "seconds": 0.4383089209999889,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "web-control-compensator",
+      "module": "web-control",
+      "action": "web.control.compensator",
+      "seconds": 2.321038615999976,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "web-control-bode",
+      "module": "web-control",
+      "action": "web.control.bode",
+      "seconds": 0.5625759720000205,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "web-control-loop",
+      "module": "web-control",
+      "action": "web.control.loop_gain",
+      "seconds": 0.1585870949999662,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "web-control-digital",
+      "module": "web-control",
+      "action": "web.control.digital_controller",
+      "seconds": 0.015459605000040028,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "web-control-protection",
+      "module": "web-control",
+      "action": "web.control.protection",
+      "seconds": 0.011112259999965318,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "web-control-report",
+      "module": "web-control",
+      "action": "web.control.report",
+      "seconds": 2.8003894449999787,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "llc-pdf",
+      "module": "web-control",
+      "action": "llc.report",
+      "seconds": 1.9833768009999766,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "llc-xlsx",
+      "module": "web-control",
+      "action": "llc.report",
+      "seconds": 2.1004269680000145,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "toolbox.X01",
+      "module": "toolbox",
+      "action": "toolbox.calculate",
+      "seconds": 0.0339653330000001,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "toolbox.X02",
+      "module": "toolbox",
+      "action": "toolbox.calculate",
+      "seconds": 0.008709709000017028,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "toolbox.X03",
+      "module": "toolbox",
+      "action": "toolbox.calculate",
+      "seconds": 0.007978617000044324,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "toolbox.X04",
+      "module": "toolbox",
+      "action": "toolbox.calculate",
+      "seconds": 0.008282626000000164,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "toolbox.X05",
+      "module": "toolbox",
+      "action": "toolbox.calculate",
+      "seconds": 0.008959600000001957,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "toolbox.X06",
+      "module": "toolbox",
+      "action": "toolbox.calculate",
+      "seconds": 0.00927756000001682,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "toolbox.X07",
+      "module": "toolbox",
+      "action": "toolbox.calculate",
+      "seconds": 0.00912055799999507,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "toolbox.X08",
+      "module": "toolbox",
+      "action": "toolbox.calculate",
+      "seconds": 0.009017394999973475,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "toolbox.X09",
+      "module": "toolbox",
+      "action": "toolbox.calculate",
+      "seconds": 0.008889504999970085,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "toolbox.X10",
+      "module": "toolbox",
+      "action": "toolbox.calculate",
+      "seconds": 0.00795266900002025,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "toolbox.X12",
+      "module": "toolbox",
+      "action": "toolbox.calculate",
+      "seconds": 0.03512284700002056,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "toolbox.G04",
+      "module": "toolbox",
+      "action": "toolbox.calculate",
+      "seconds": 0.009674051999987568,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "fra.analyze",
+      "module": "fra",
+      "action": "fra.analyze",
+      "seconds": 0.02113452999998117,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "fra.auto_design",
+      "module": "fra",
+      "action": "fra.auto_design",
+      "seconds": 0.1621976029999787,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "fra.fit",
+      "module": "fra",
+      "action": "fra.fit",
+      "seconds": 0.13699028500000712,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "fra.import",
+      "module": "fra",
+      "action": "fra.import",
+      "seconds": 0.014746428999991621,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "fra.deembed",
+      "module": "fra",
+      "action": "fra.deembed",
+      "seconds": 0.01425992900005076,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "fra.tuning_map",
+      "module": "fra",
+      "action": "fra.tuning_map",
+      "seconds": 0.0788389619999798,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "fra.tuning_save",
+      "module": "fra",
+      "action": "fra.tuning_save",
+      "seconds": 0.07752864099998259,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "fra.tuning_load",
+      "module": "fra",
+      "action": "fra.tuning_load",
+      "seconds": 0.06443875600001775,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "fra.loop_session",
+      "module": "fra",
+      "action": "fra.loop_session",
+      "seconds": 0.048639525999955364,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "fra.loop_save",
+      "module": "fra",
+      "action": "fra.loop_save",
+      "seconds": 0.047195367999956946,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "fra.loop_load",
+      "module": "fra",
+      "action": "fra.loop_load",
+      "seconds": 0.038227206000010484,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "fra.research_export",
+      "module": "fra",
+      "action": "fra.research_export",
+      "seconds": 0.08571571600000606,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "three_phase.simulate",
+      "module": "three_phase",
+      "action": "three_phase.simulate",
+      "seconds": 3.776348609000037,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "three_phase.loops",
+      "module": "three_phase",
+      "action": "three_phase.loops",
+      "seconds": 0.18943457599997054,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "three_phase.candidate",
+      "module": "three_phase",
+      "action": "three_phase.candidate",
+      "seconds": 0.1959001339999959,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "three_phase.scan",
+      "module": "three_phase",
+      "action": "three_phase.scan",
+      "seconds": 0.17463171999994664,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "pll.compare",
+      "module": "three_phase",
+      "action": "pll.compare",
+      "seconds": 1.8471302060000017,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "three_phase.performance",
+      "module": "three_phase",
+      "action": "three_phase.performance",
+      "seconds": 2.793373617999954,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "dab.optimize",
+      "module": "dab_optimization",
+      "action": "dab.optimize",
+      "seconds": 0.10564690499997233,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "dab.metrics",
+      "module": "dab_optimization",
+      "action": "dab.metrics",
+      "seconds": 0.009376527999993414,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "magnetics.area_product",
+      "module": "magnetics",
+      "action": "magnetics.area_product",
+      "seconds": 0.015182886999973562,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "magnetics.recommend_core",
+      "module": "magnetics",
+      "action": "magnetics.recommend_core",
+      "seconds": 0.01493728899996495,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "magnetics.transformer",
+      "module": "magnetics",
+      "action": "magnetics.transformer",
+      "seconds": 0.31613650299998697,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "magnetics.litz",
+      "module": "magnetics",
+      "action": "magnetics.litz",
+      "seconds": 0.008777011000027415,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "magnetics.skin_depth",
+      "module": "magnetics",
+      "action": "magnetics.skin_depth",
+      "seconds": 0.009351456000003963,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "magnetics.impedance_fit",
+      "module": "magnetics",
+      "action": "magnetics.impedance_fit",
+      "seconds": 0.051968460000003686,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "magnetics.core_loss",
+      "module": "magnetics",
+      "action": "magnetics.core_loss",
+      "seconds": 0.00930425099999411,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "control.quasi_pr",
+      "module": "quasi_pr",
+      "action": "control.quasi_pr",
+      "seconds": 0.11852607700001681,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "database.read",
+      "module": "databases",
+      "action": "database.read",
+      "seconds": 0.014312533999967854,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "database.list",
+      "module": "databases",
+      "action": "database.list",
+      "seconds": 0.009389487000007649,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "engineering.dab.voltage_loop",
+      "module": "engineering-dab",
+      "action": "engineering.dab.voltage_loop",
+      "seconds": 0.1484262619999936,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "engineering.dab.voltage_simulate",
+      "module": "engineering-dab",
+      "action": "engineering.dab.voltage_simulate",
+      "seconds": 0.2003109580000164,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "engineering.dab.voltage_scan",
+      "module": "engineering-dab",
+      "action": "engineering.dab.voltage_scan",
+      "seconds": 0.13739207599998918,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "engineering.dab.voltage_candidate",
+      "module": "engineering-dab",
+      "action": "engineering.dab.voltage_candidate",
+      "seconds": 0.13607431599998382,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "engineering.ttpl.analysis",
+      "module": "engineering-ttpl",
+      "action": "engineering.ttpl.analysis",
+      "seconds": 0.0668973700000206,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "engineering.ttpl.waveforms",
+      "module": "engineering-ttpl",
+      "action": "engineering.ttpl.waveforms",
+      "seconds": 2.070525535999972,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "engineering.ttpl.session",
+      "module": "engineering-ttpl",
+      "action": "engineering.ttpl.session",
+      "seconds": 0.07837706700002309,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "engineering.ttpl.tune_current",
+      "module": "engineering-ttpl",
+      "action": "engineering.ttpl.tune_current",
+      "seconds": 0.25384920299996155,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "engineering.vienna.analysis",
+      "module": "engineering-vienna",
+      "action": "engineering.vienna.analysis",
+      "seconds": 0.07025696800003062,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "engineering.vienna.waveforms",
+      "module": "engineering-vienna",
+      "action": "engineering.vienna.waveforms",
+      "seconds": 3.425047515000042,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "engineering.vienna.session",
+      "module": "engineering-vienna",
+      "action": "engineering.vienna.session",
+      "seconds": 0.06862515899998835,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "engineering.vienna.exact_controller",
+      "module": "engineering-vienna",
+      "action": "engineering.vienna.exact_controller",
+      "seconds": 0.06196129900001688,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "engineering.llc.analysis",
+      "module": "engineering-llc-loop",
+      "action": "engineering.llc.analysis",
+      "seconds": 0.056763733999978284,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "engineering.llc.session",
+      "module": "engineering-llc-loop",
+      "action": "engineering.llc.session",
+      "seconds": 0.10023257599998033,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "engineering.runtime.sampler",
+      "module": "engineering-runtime",
+      "action": "engineering.runtime.sampler",
+      "seconds": 0.011151407999976073,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "engineering.runtime.transfer",
+      "module": "engineering-runtime",
+      "action": "engineering.runtime.transfer",
+      "seconds": 0.019725271000002976,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "engineering.runtime.fm",
+      "module": "engineering-runtime",
+      "action": "engineering.runtime.fm",
+      "seconds": 0.010476329000026454,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "engineering.runtime.fm_lut",
+      "module": "engineering-runtime",
+      "action": "engineering.runtime.fm_lut",
+      "seconds": 0.011407297999947332,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "engineering.runtime.closed_loop",
+      "module": "engineering-runtime",
+      "action": "engineering.runtime.closed_loop",
+      "seconds": 0.04691527500003576,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "engineering.guided.review",
+      "module": "engineering-guided",
+      "action": "engineering.guided.review",
+      "seconds": 0.07594948700000533,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "engineering.guided.analyze.llc",
+      "module": "engineering-guided",
+      "action": "engineering.guided.analyze",
+      "seconds": 0.6364604790000012,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "engineering.guided.candidate.llc",
+      "module": "engineering-guided",
+      "action": "engineering.guided.candidate",
+      "seconds": 0.18634592000005068,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "engineering.guided.apply.llc",
+      "module": "engineering-guided",
+      "action": "engineering.guided.apply",
+      "seconds": 0.7950931930000079,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "engineering.guided.session.llc",
+      "module": "engineering-guided",
+      "action": "engineering.guided.session",
+      "seconds": 0.7268396889999859,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "engineering.guided.analyze.ttpl",
+      "module": "engineering-guided",
+      "action": "engineering.guided.analyze",
+      "seconds": 0.38273554999998305,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "engineering.guided.candidate.ttpl",
+      "module": "engineering-guided",
+      "action": "engineering.guided.candidate",
+      "seconds": 0.1352685540000093,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "engineering.guided.apply.ttpl",
+      "module": "engineering-guided",
+      "action": "engineering.guided.apply",
+      "seconds": 0.3951465740000131,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "engineering.guided.session.ttpl",
+      "module": "engineering-guided",
+      "action": "engineering.guided.session",
+      "seconds": 0.36610527000000004,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "library-save-llc_primary",
+      "module": "user-library",
+      "action": "library.upsert",
+      "seconds": 0.01624531999998726,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "library-evaluate-llc_primary",
+      "module": "user-library",
+      "action": "library.evaluate",
+      "seconds": 1.3353163419999765,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "library-save-llc_sr",
+      "module": "user-library",
+      "action": "library.upsert",
+      "seconds": 0.018527121999999507,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "library-evaluate-llc_sr",
+      "module": "user-library",
+      "action": "library.evaluate",
+      "seconds": 1.398701202999975,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "library-save-pfc_mosfet",
+      "module": "user-library",
+      "action": "library.upsert",
+      "seconds": 0.01599381400004495,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "library-evaluate-pfc_mosfet",
+      "module": "user-library",
+      "action": "library.evaluate",
+      "seconds": 0.011872723999957088,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "library-save-pfc_core",
+      "module": "user-library",
+      "action": "library.upsert",
+      "seconds": 0.01380332599999383,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "library-evaluate-pfc_core",
+      "module": "user-library",
+      "action": "library.evaluate",
+      "seconds": 0.027866978999983985,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "library-save-pfc_material",
+      "module": "user-library",
+      "action": "library.upsert",
+      "seconds": 0.013606188000005204,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "library-evaluate-pfc_material",
+      "module": "user-library",
+      "action": "library.evaluate",
+      "seconds": 0.010176003000000492,
+      "ok": true,
+      "design_id": null
+    },
+    {
+      "id": "library-list",
+      "module": "user-library",
+      "action": "library.list",
+      "seconds": 0.011437427000026219,
+      "ok": true,
+      "design_id": null
+    }
+  ],
+  "limitations": [
+    "Native gcc/ngspice execution, Qt windows, remote services and pdfplumber/pypdfium2 rendering are unavailable.",
+    "Recorded durations include local library loading and concurrent cloud-host load; they do not establish phone speed.",
+    "Android/iOS hardware, signing/distribution and native WebView validation are separate evidence."
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "appId": "io.github.user2331701435.powerdesign",
+  "appName": "电源设计工具箱",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https",
+    "iosScheme": "capacitor",
+    "hostname": "localhost",
+    "errorPath": "unsupported-webview.html"
+  },
+  "android": {
+    "allowMixedContent": false,
+    "minWebViewVersion": 112
+  },
+  "ios": {
+    "contentInset": "never"
+  },
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "native"
+    }
+  }
+}

@@ -1,0 +1,10 @@
+[
+  {
+    "repository": "https://github.com/ionic-team/ion-ios-filesystem",
+    "version": "2.0.1",
+    "source": "@capacitor/filesystem 9.0.0 Package.swift exact dependency",
+    "license": "MIT",
+    "license_file": "ion-ios-filesystem-LICENSE.txt",
+    "license_source": "https://raw.githubusercontent.com/ionic-team/ion-ios-filesystem/2.0.1/LICENSE"
+  }
+]

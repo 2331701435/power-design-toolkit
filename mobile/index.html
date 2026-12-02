@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#162e36" />
+    <meta name="color-scheme" content="light" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'" />
+    <title>Power Design Toolkit · 离线版</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">跳到工作区</a>
+    <header class="app-header">
+      <a href="#tools" class="brand" aria-label="返回工具箱"><span class="brand-symbol" aria-hidden="true">∿</span><span>POWER DESIGN<span class="brand-sub">工程计算工具箱</span></span></a>
+      <span id="runtime-status" class="runtime-status" role="status"><i></i><span>准备离线核心</span></span>
+    </header>
+    <main id="main" tabindex="-1">
+      <section class="view" id="tools-view" aria-labelledby="tools-title">
+        <div class="page-intro"><p class="eyebrow">POWER DESIGN TOOLKIT · MOBILE</p><h1 id="tools-title">电源设计，随手计算。</h1><p>计算核心与公开算例保存在本机。<br class="small-only" /> 无需网络，即可设计、分析和保存项目。</p></div>
+        <div id="boot-panel" class="notice loading-notice" role="status"><span class="spinner" aria-hidden="true"></span><div><strong id="boot-title">正在启动离线计算核心</strong><p id="boot-message">首次启动需要解压本地运行环境，请稍候。</p></div></div>
+        <div class="tools-heading"><h2>计算工具</h2><label class="search"><span class="sr-only">搜索工具</span><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input id="tool-search" type="search" placeholder="搜索拓扑、控制、器件…" autocomplete="off" /></label></div>
+        <div id="module-grid" class="module-grid" aria-live="polite"></div>
+        <details id="capabilities" class="details-card"><summary>模型范围与手机端限制</summary><div id="capability-content"><p>计算核心就绪后显示各模块的实际支持范围。</p></div></details>
+        <details id="licenses" class="details-card"><summary>开源许可与第三方来源</summary><div><p>本工具箱采用 GPL-3.0-only。计算环境、字体与原生组件保留各自许可；以下全文均来自安装包。</p><p id="license-status" class="field-note" role="status">展开后读取本地许可清单。</p><label class="field">筛选许可<input id="license-search" type="search" placeholder="GPL、Pyodide、Capacitor、字体…" autocomplete="off" /></label><label class="field">许可条目<select id="license-select"><option value="">选择许可条目</option></select></label><pre id="license-text" class="license-text" tabindex="0" aria-label="选中的许可全文"></pre></div></details>
+      </section>
+      <section class="view hidden" id="workspace-view" aria-labelledby="workspace-title">
+        <button class="back-link" id="back-tools">← 所有工具</button>
+        <div class="workspace-heading"><div><p class="eyebrow" id="module-eyebrow">离线计算</p><h1 id="workspace-title">设计工作区</h1><p id="module-description"></p></div><button id="save-project" class="button secondary">保存项目</button></div>
+        <div class="workspace-grid">
+          <section class="panel input-panel" aria-labelledby="input-title">
+            <div class="section-heading"><h2 id="input-title">设计输入</h2><span class="step-number">01</span></div>
+            <label class="field">公开算例<select id="example-select"><option value="">选择一个算例</option></select></label>
+            <div class="segmented" role="tablist" aria-label="参数编辑方式"><button id="form-tab" role="tab" aria-selected="true" aria-controls="form-editor" class="active">常用参数</button><button id="json-tab" role="tab" aria-selected="false" aria-controls="json-editor">完整 JSON</button><button id="cli-tab" role="tab" aria-selected="false" aria-controls="cli-editor">CLI</button></div>
+            <div id="form-editor" role="tabpanel" aria-labelledby="form-tab"><div id="parameter-fields"></div><p class="field-note" id="form-note">完整参数和器件数据保留在 JSON 中。</p></div>
+            <div id="json-editor" role="tabpanel" aria-labelledby="json-tab" class="hidden"><label class="field" for="request-json">计算请求 · 数值单位为 SI</label><textarea id="request-json" class="code-editor" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="json-note"></textarea><p class="field-note" id="json-note">编辑完整请求，包含计算动作、模型参数与数据来源。保存时保留全部字段。</p></div>
+            <div id="cli-editor" role="tabpanel" aria-labelledby="cli-tab" class="hidden"><p class="field-note">使用工具箱原有 CLI 参数。直接在本机计算，不启动命令行外壳。</p><label class="field">工具命令<select id="cli-command"></select></label><label class="field">参数<textarea id="cli-args" class="code-editor short" spellcheck="false" placeholder="--help"></textarea></label><p class="field-note">支持单引号和双引号。数据文件通过下方“工作区文件”导入。</p><div id="cli-hints" class="inline-notes"></div></div>
+            <div id="input-error" class="notice error hidden" role="alert"></div>
+            <div class="run-row"><button id="run-calculation" class="button primary">开始计算 <svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></button><button id="cancel-calculation" class="button secondary hidden">停止</button></div>
+            <p id="run-progress" class="run-progress" role="status" aria-live="polite">参数确认后运行计算。</p>
+          </section>
+          <section class="panel results-panel" aria-labelledby="result-title">
+            <div class="section-heading"><h2 id="result-title">计算结果</h2><span class="step-number">02</span></div>
+            <div id="result-empty" class="empty-state"><div class="empty-wave" aria-hidden="true">∿</div><h3>从一个算例开始</h3><p>调整参数后运行，查看数值、波形、<br />模型边界和导出文件。</p></div>
+            <div id="result-content" class="hidden"></div>
+            <div id="result-actions" class="result-actions hidden"><button id="export-result" class="button secondary">导出结果 JSON</button><button id="export-report" class="button secondary">导出 HTML 报告</button></div>
+          </section>
+        </div>
+      </section>
+      <section class="view hidden" id="projects-view" aria-labelledby="projects-title">
+        <div class="page-intro"><p class="eyebrow">LOCAL WORKSPACE</p><h1 id="projects-title">我的项目</h1><p>项目保存在这台设备。卸载前请导出备份。</p></div>
+        <div class="toolbar"><button id="import-project" class="button primary">导入项目 JSON</button><input type="file" id="project-file" accept=".json,application/json" class="hidden" /></div>
+        <div id="project-list" class="project-list"></div>
+      </section>
+      <section class="view hidden" id="files-view" aria-labelledby="files-title">
+        <div class="page-intro"><p class="eyebrow">ON-DEVICE FILES</p><h1 id="files-title">工作区文件</h1><p>导入分析数据，查看并分享本机生成的报告与代码。</p></div>
+        <div class="toolbar"><button id="import-data" class="button primary">导入数据文件</button><button id="refresh-files" class="button secondary">刷新</button><input type="file" id="data-file" class="hidden" multiple /></div>
+        <p class="field-note">CLI 使用相对路径，例如 inputs/measurements.csv。所有文件位于应用内，不需要网络。</p>
+        <div id="file-list" class="file-list"></div>
+      </section>
+    </main>
+    <nav class="bottom-nav" aria-label="主导航"><a href="#tools" data-view="tools" class="active"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>工具箱</a><a href="#projects" data-view="projects"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 3h16v18H4zM7 8h10M7 12h10M7 16h7"/></svg>项目</a><a href="#files" data-view="files"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>文件</a></nav>
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+    <dialog id="save-dialog"><form method="dialog" id="save-form"><h2>保存到本机</h2><label class="field">项目名称<input id="project-name" required maxlength="80" autocomplete="off" /></label><p class="field-note">保存输入参数。重新打开后会重新计算结果。</p><div class="dialog-actions"><button class="button secondary" value="cancel">取消</button><button class="button primary" id="confirm-save" value="save">保存</button></div></form></dialog>
+    <script type="module" src="./src/app.js"></script>
+  </body>
+</html>

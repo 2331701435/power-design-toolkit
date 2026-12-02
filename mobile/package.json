@@ -1,0 +1,31 @@
+{
+  "name": "power-design-toolkit-mobile",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "GPL-3.0-only",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "bundle": "node scripts/bundle-runtime.mjs",
+    "dev": "vite --host 127.0.0.1",
+    "build": "npm run bundle && vite build",
+    "preview": "vite preview --host 127.0.0.1",
+    "test:runtime": "node scripts/test-runtime.mjs",
+    "sync": "cap sync",
+    "test:coverage": "node scripts/test-runtime-bounded.mjs"
+  },
+  "dependencies": {
+    "@capacitor/core": "9.0.0",
+    "@capacitor/android": "9.0.0",
+    "@capacitor/ios": "9.0.0",
+    "@capacitor/filesystem": "9.0.0",
+    "@capacitor/share": "9.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "9.0.0",
+    "pyodide": "314.0.8",
+    "vite": "8.4.1"
+  }
+}
