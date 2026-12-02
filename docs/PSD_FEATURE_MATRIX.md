@@ -1,5 +1,9 @@
 # Power Stage Designer feature matrix
 
+## Independent synchronous Buck (T22)
+
+T22 adds ideal positive-current CCM with two selectable switch waveforms, full-period stress, independent device snapshots, conditional datasheet loss estimates, project replay and HTML delivery. T01 and its legacy project identities are retained. Missing losses remain unknown; low-side commutation, full efficiency, new control-loop synthesis and hardware qualification are outside this increment. See [T22 scope and examples](T22_SYNCHRONOUS_BUCK.md).
+
 ## Control-workspace fan-out follow-up (2026-10-20)
 
 The shared exact-controller/session/report work now extends to DAB forward

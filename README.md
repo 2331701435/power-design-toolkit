@@ -30,7 +30,7 @@ One toolkit connects power-stage design, magnetics, loss estimation, voltage/cur
 | Module | Implemented capabilities | Workspace / documentation |
 |---|---|---|
 | **Guided System Design** | Eight-page setup linked to the actual LLC FM voltage loop or TTPL current/voltage loops; explicit SOC timing, command hold, ADC headroom and valid per-loop Bode bands, candidate Apply and reproducible expert sessions | Launcher → 系统建模与设计; [verified paths, repairs and limits](docs/GUIDED_LOOP_VALIDATION.md) |
-| **Power Stage Designer** | 19 direct periodic stage models, existing LLC HB/FB integration, component-linked voltage/current and total/AC RMS, target-driven parameter suggestions, analog loops, calculators, corner scans and reproducible projects/reports | Power Stage Designer; [scope and feature matrix](docs/PSD_FEATURE_MATRIX.md) |
+| **Power Stage Designer** | 20 direct periodic stage models, existing LLC HB/FB integration, component-linked voltage/current and total/AC RMS, target-driven parameter suggestions, analog loops, calculators, corner scans and reproducible projects/reports | Power Stage Designer; [scope and feature matrix](docs/PSD_FEATURE_MATRIX.md) |
 | **LLC resonant converter** | FHA, multi-harmonic HB, switched time-domain analysis, gain/ZVS maps, primary/SR device libraries, magnetics, digital voltage control, interleaving and optional ngspice correlation | LLC Design; [model hierarchy](docs/LLC_MODELING.md) |
 | **DAB TPS** | Operating-point sweeps, periodic L / L+Cp solutions, power/backflow/capacitor stress, PWM counts, automatic calculation on point selection and 10 fps periodic replay | DAB TPS; [model conventions](docs/DAB_TPS_AND_THREE_PHASE_DQ.md) |
 | **DAB digital control and optimization** | PI→Pcmd→TPS→Vout small-signal model, discrete Bode/poles, reference/load steps, controller import/C99, constrained optimization and quantized-candidate checks | DAB → Voltage Loop / TPS Optimization; [engineering notes (Chinese)](docs/engineering-expansion.md#dab-电压环与约束优化) |
@@ -634,6 +634,8 @@ python -m llc_design gui
 ```
 
 ### Power Stage Designer
+
+**Independent synchronous Buck (T22):** positive-current ideal CCM, Q1/Q2 waveforms and separate datasheet loss records, saved replay and headless reports. T01 remains the diode Buck. See [model domain, examples and loss limitations](docs/T22_SYNCHRONOUS_BUCK.md).
 
 After the desktop installation above, launch directly:
 

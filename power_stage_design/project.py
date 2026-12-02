@@ -42,18 +42,22 @@ def write_json(document: dict, path: str | Path) -> Path:
 
 def save_project(inputs: DesignInputs, path: str | Path, *, loop_settings: dict | None = None,
                  selected_device: dict | None = None, corner_request: dict | None = None,
-                 parameter_suggestion: dict | None = None, loop_request: dict | None = None) -> Path:
+                 parameter_suggestion: dict | None = None, loop_request: dict | None = None,
+                 synchronous_buck_devices: dict | None = None) -> Path:
     return write_json(project_document(inputs, loop_settings=loop_settings,
         selected_device=selected_device, corner_request=corner_request,
-        parameter_suggestion=parameter_suggestion, loop_request=loop_request), path)
+        parameter_suggestion=parameter_suggestion, loop_request=loop_request,
+        synchronous_buck_devices=synchronous_buck_devices), path)
 
 
 def project_document(inputs: DesignInputs, *, loop_settings: dict | None = None,
                      selected_device: dict | None = None, corner_request: dict | None = None,
                      parameter_suggestion: dict | None = None, loop_request: dict | None = None,
-                     cancelled=None) -> dict:
+                     synchronous_buck_devices: dict | None = None, cancelled=None) -> dict:
     """Validate a snapshot without writing, so expensive checks can run off the UI thread."""
     result = calculate_stage(inputs, cancelled=cancelled)
+    synchronous_buck_devices = _validate_synchronous_buck_record(
+        result, synchronous_buck_devices, selected_device)
     if loop_settings is not None:
         loop_settings = _canonical_loop_settings(inputs, loop_settings)
     if loop_request is not None:
@@ -75,6 +79,7 @@ def project_document(inputs: DesignInputs, *, loop_settings: dict | None = None,
         "result_policy": "Historical identity only; always recompute on restore",
         "loop_settings": loop_settings, "selected_device": selected_device, "corner_request": corner_request,
         "parameter_suggestion": parameter_suggestion, "loop_request": loop_request,
+        **({"synchronous_buck_devices": synchronous_buck_devices} if result.topology_id == "T22" else {}),
     }
 
 
@@ -106,6 +111,10 @@ def read_project(path: str | Path, *, cancelled=None) -> tuple[DesignInputs, dic
             raise ValueError("Project model revision is incompatible; review inputs before migration")
     # Fully validate and recompute before the caller replaces any current UI state.
     result = calculate_stage(inputs,cancelled=cancelled)
+    synchronous_devices = _validate_synchronous_buck_record(
+        result, document.get("synchronous_buck_devices"), document.get("selected_device"))
+    if result.topology_id == "T22":
+        document["synchronous_buck_devices"] = synchronous_devices
     suggestion = document.get("parameter_suggestion")
     if suggestion is not None:
         from .suggestions import validate_suggestion_record
@@ -123,6 +132,21 @@ def read_project(path: str | Path, *, cancelled=None) -> tuple[DesignInputs, dic
     if corners is not None:
         document["corner_request"] = _validate_corners(corners, inputs, settings)
     return inputs, document
+
+
+def _validate_synchronous_buck_record(result, record, selected_device=None):
+    """Keep independent Q1/Q2 evidence scoped to T22; legacy records stay unchanged."""
+    if result.topology_id != "T22":
+        if record is not None:
+            raise ValueError("Synchronous Buck device records require topology T22")
+        return None
+    if selected_device is not None:
+        raise ValueError("T22 requires independent Q1/Q2 records, not legacy selected_device")
+    from .synchronous_buck_losses import assess_synchronous_buck, validate_synchronous_buck_devices
+    canonical = validate_synchronous_buck_devices(record)
+    # Reject impossible operating-condition estimates before replacing a project.
+    assess_synchronous_buck(result, canonical)
+    return canonical
 
 
 def _canonical_loop_settings(inputs, settings):

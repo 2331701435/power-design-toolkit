@@ -131,6 +131,17 @@ def _basic(topology):
     return c
 
 
+
+def _synchronous_buck():
+    # Keep T01's drawing and diode model untouched. Both FET terminal orders
+    # are drain then source; Q2 carries negative current in accepted CCM.
+    c = _basic("T01")
+    c.elements = [replace(e, key="Q2", label="Q2", kind="switch", reverse=False)
+                  if e.key == "D1" else e for e in c.elements]
+    c.note = "Complementary ideal gates, zero dead time. Q1: VIN to SW; Q2: SW to GND (negative current during freewheel)."
+    return c
+
+
 def _two_switch_buck_boost():
     c=_Circuit();c.input(end=158);c.output(x=600)
     c.part("Q1",180,55,"switch",("VIN","A"))
@@ -400,6 +411,8 @@ def _series_buck():
 
 def _circuit(topology_id: str, *, device_keys=None) -> _Circuit:
     topology=topology_id.upper()
+    if topology == "T22":
+        return _synchronous_buck()
     if topology in ("T01","T02","T03"):
         return _basic(topology)
     if topology=="T04":

@@ -18,7 +18,7 @@ from power_stage_design.models import DesignInputs
 from power_stage_design.schematic import _circuit, layout, svg_schematic
 from power_stage_design.topologies import calculate_stage
 
-TOPOLOGIES=tuple(f"T{i:02}" for i in range(1,20))
+TOPOLOGIES=tuple(f"T{i:02}" for i in range(1,20))+("T22",)
 
 
 def _lies(point,line):
@@ -34,7 +34,9 @@ def _parts(topology):
 
 @cache
 def _result(topology):
-    if topology=="T04":
+    if topology=="T22":
+        x=DesignInputs(topology,12,5,3,100e3,47e-6)
+    elif topology=="T04":
         x=DesignInputs(topology,24,5,.2,100e3,47e-6,capacitance_f=100e-6,
                        diode_drop_v=.4,leakage_inductance_h=1e-6,
                        primary_capacitance_f=47e-6,primary_output_current_a=.1)
@@ -192,7 +194,7 @@ def test_model_branch_currents_obey_kcl_at_every_drawn_net(topology):
              "T13":{"secondary","D2","reset_winding","Dreset1"},
              "T14":{"secondary","D2","Dreset1","Dreset2"},
              "T15":{"secondary1"},"T16":{"primary1","secondary1"},
-             "T17":{"secondary1"},"T18":{"secondary1"},"T19":{"Q2a","Q2b"}}[topology]
+             "T17":{"secondary1"},"T18":{"secondary1"},"T19":{"Q2a","Q2b"},"T22":set()}[topology]
     # Use interior fractions of every model interval, including dead/idle,
     # reset, commutation and circulating states. A capacitor average is not
     # a replacement for its instantaneous branch waveform here.

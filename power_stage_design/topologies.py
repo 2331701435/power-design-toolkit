@@ -29,8 +29,9 @@ TOPOLOGY_NAMES = {
     "T15": "Half Bridge", "T16": "Push-Pull", "T17": "Full Bridge",
     "T18": "Phase-Shifted Full Bridge", "T19": "Series Capacitor Buck",
     "T20": "LLC Half Bridge", "T21": "LLC Full Bridge",
+    "T22": "Synchronous Buck",
 }
-_SUPPORTED = ("T01", "T02", "T03", "T04", "T05", "T06", "T07", "T08", "T09", "T10", "T11", "T12", "T13", "T14", "T15", "T16", "T17", "T18", "T19")
+_SUPPORTED = ("T01", "T02", "T03", "T04", "T05", "T06", "T07", "T08", "T09", "T10", "T11", "T12", "T13", "T14", "T15", "T16", "T17", "T18", "T19", "T22")
 
 
 def all_topologies() -> dict[str, str]:
@@ -46,7 +47,7 @@ def _topology_id(name: str) -> str:
         return name.upper()
     canonical = name.casefold().replace("_", "-")
     aliases = {value.casefold(): key for key, value in TOPOLOGY_NAMES.items()}
-    aliases.update({"buck-boost": "T03", "inverting-buck-boost": "T03", "cuk": "T08"})
+    aliases.update({"buck-boost": "T03", "inverting-buck-boost": "T03", "cuk": "T08", "synchronous-buck": "T22"})
     if canonical not in aliases:
         raise UnsupportedTopologyError(f"Unknown topology: {name}")
     return aliases[canonical]
@@ -283,6 +284,8 @@ def calculate_stage(inputs: DesignInputs, cancelled=None) -> StageResult:
         return calculate_psfb_dynamic(inputs, inputs.psfb_options, cancelled=cancelled)
     if inputs.dead_time_s:
         raise ModelDomainError("Nonzero dead time is not modeled by these ideal-switch waveforms")
+    if topology_id == "T22":
+        return _synchronous_buck(inputs)
     if topology_id == "T04":
         return _fly_buck(inputs, cancelled)
     if topology_id == "T11":
@@ -300,6 +303,66 @@ def calculate_stage(inputs: DesignInputs, cancelled=None) -> StageResult:
     if topology_id == "T05":
         return _two_switch_buck_boost(inputs)
     return _single_inductor(inputs, topology_id)
+
+
+
+def _synchronous_buck(inputs: DesignInputs) -> StageResult:
+    """Complementary ideal MOSFETs; strictly positive inductor-current CCM.
+
+    This is a separate model from T01, including its signed low-side channel
+    current. Device losses are a separate datasheet estimate; they do not alter
+    these ideal waveforms or create an inferred converter efficiency.
+    """
+    vin, vo = inputs.vin_v, inputs.vout_v
+    if vin <= vo:
+        raise ModelDomainError("Synchronous Buck requires Vin > Vout > 0; bypass and boost operation are unsupported")
+    if inputs.diode_drop_v != 0 or inputs.dead_time_s != 0:
+        raise ModelDomainError("Synchronous Buck first version requires zero diode drop and zero dead time")
+    if inputs.mode.casefold() not in {"auto", "ccm"}:
+        raise ModelDomainError("Synchronous Buck supports only positive-current CCM (mode auto or CCM)")
+    unused = ("secondary_inductance_h", "transfer_capacitance_f", "magnetizing_inductance_h",
+              "resonant_capacitance_f", "leakage_inductance_h", "primary_capacitance_f",
+              "primary_output_current_a")
+    for name in unused:
+        if getattr(inputs, name) is not None:
+            raise ModelDomainError(f"Synchronous Buck does not model {name}; remove the unsupported parameter")
+    for name in ("turns_ratio_np_ns", "reset_turns_ratio_np_nr"):
+        if getattr(inputs, name) != 1.0:
+            raise ModelDomainError(f"Synchronous Buck has no transformer; {name} must retain its default 1")
+    duty = vo / vin
+    ripple = (vin - vo) * duty / (inputs.inductance_h * inputs.fsw_hz)
+    low, high = inputs.iout_a - ripple / 2, inputs.iout_a + ripple / 2
+    if low <= 0:
+        raise ModelDomainError("Synchronous Buck requires strictly positive inductor-current CCM; BCM, DCM and reverse current are unsupported")
+    durations = (duty, 1 - duty)
+    inductor = _wave(inputs, durations, ((low, high), (high, low)), "A", "SW to OUT")
+    q1 = _wave(inputs, durations, ((low, high), (0, 0)), "A", "VIN to SW (drain to source)")
+    q2 = _wave(inputs, durations, ((0, 0), (-high, -low)), "A", "SW to GND (drain to source; negative during freewheel)")
+    vl = _voltage(inputs, durations, (vin - vo, -vo), "SW minus OUT")
+    cap = inductor.affine(offset=-inputs.iout_a, reference="OUT to GND (into Cout positive plate)")
+    devices = {
+        "Q1": DeviceWaveforms("High-side MOSFET", q1, _voltage(inputs, durations, (0, vin), "VIN minus SW (drain to source)")),
+        "Q2": DeviceWaveforms("Low-side synchronous MOSFET", q2, _voltage(inputs, durations, (vin, 0), "SW minus GND (drain to source)")),
+        "L1": DeviceWaveforms("Output inductor", inductor, vl),
+        "Cout": DeviceWaveforms("Output capacitor", cap, capacitor_voltage(cap, inputs.capacitance_f, vo)),
+    }
+    result = _finish(inputs, "T22", "CCM", duty, devices, q1, inductor, 0.0,
+        assumptions=(
+            "Complementary ideal high-side/low-side MOSFET channels; zero dead time, zero voltage drop and strictly positive inductor-current CCM only.",
+            "Q2 current is signed drain-to-source (SW to GND), hence negative while the low-side channel conducts from GND to SW.",
+            "Instantaneous commutation excludes body-diode conduction, Coss displacement, reverse recovery, ringing and switching-current spikes from waveform stress.",
+            "Datasheet device losses, when supplied, are evaluated separately and do not feed back into duty, waveforms or ideal power balance; ideal loss fields are not total converter losses.",
+        ),
+        diagnostics={"inductor_mean_voltage_v": vl.statistics()["mean"]},
+        metrics={"discharge_fraction": 1 - duty, "idle_fraction": 0.0,
+                 "inductor_current_mean_a": inputs.iout_a,
+                 "high_side_duty": duty, "low_side_duty": 1 - duty})
+    return replace(result, model_version="synchronous-buck-ccm-1", provenance={
+        "model": "Independent ideal complementary-switch CCM circuit equations",
+        "physics_revision": "synchronous-buck-ccm-1",
+        "domain": "Vin > Vout > 0, iL_min > 0, zero dead time and zero voltage drop",
+        "evidence": "Analytical software model; no hardware correlation or full efficiency prediction implied",
+    })
 
 
 def _two_switch_buck_boost(inputs: DesignInputs) -> StageResult:
