@@ -24,6 +24,7 @@ SOURCE = '4df6e2f9f212776458086b742c91851d2b9c5739'
 TREE = '84753089fe7670f0ef4fa137c7969c782000dd5c'
 TAG = 'desktop-v9.9.0-topology-alpha.1'
 RELEASE = 467194376
+DRAFT_PLACEHOLDER_TAG = 'untagged-d86901c6df3a73df6fdc'
 RUN = 47027673000
 ARTIFACT = 15683188120
 ARTIFACT_SHA = 'd95fe4be101c38b17d0712cf88b4583935fcf2ffde5cb88324bea8f4ac58d807'
@@ -182,23 +183,29 @@ def main():
     if {name: item['digest'].split(':')[1] for name, item in expected.items()} != PUBLICATION_HASHES:
         raise RuntimeError('Notice-only result differs from the independently reviewed bytes')
     release = api('GET', f'repos/{REPO}/releases/{RELEASE}')
-    if release['tag_name'] != TAG or release.get('prerelease') is not True:
+    if release['tag_name'] not in (TAG, DRAFT_PLACEHOLDER_TAG) or release.get('prerelease') is not True:
         raise RuntimeError('Existing draft identity differs')
     assets = compare_assets(release, expected)
     tag_source = resolve_tag()
     if tag_source not in (None, SOURCE):
         raise RuntimeError('Tag points to other code; refusing to move it')
+    body = (ROOT / 'docs/releases/windows-alpha1.md').read_text()
+    body = body.replace('{{ZIP_SHA256}}', expected[verifier.ARCHIVE_NAME]['digest'].split(':')[1])
+    body = body.replace('{{PUBLISH_COMMIT}}', os.environ['GITHUB_SHA'])
+    if '{{' in body:
+        raise RuntimeError('Unresolved release-note placeholder')
     if not release['draft']:
         if tag_source != SOURCE or set(assets) != ASSETS:
             raise RuntimeError('Published release is incomplete or differs')
+        if release['tag_name'] == DRAFT_PLACEHOLDER_TAG:
+            # GitHub's pre-existing web draft has an internal placeholder tag.
+            # Attach this verified release to the already-pinned real tag;
+            # never move or delete either Git ref or replace any uploaded bytes.
+            api('PATCH', f'repos/{REPO}/releases/{RELEASE}', {'tag_name': TAG,
+                'target_commitish': SOURCE, 'body': body, 'prerelease': True, 'make_latest': 'false'})
         print('Release already published with the exact verified assets')
     else:
-        body = (ROOT / 'docs/releases/windows-alpha1.md').read_text()
-        body = body.replace('{{ZIP_SHA256}}', expected[verifier.ARCHIVE_NAME]['digest'].split(':')[1])
-        body = body.replace('{{PUBLISH_COMMIT}}', os.environ['GITHUB_SHA'])
-        if '{{' in body:
-            raise RuntimeError('Unresolved release-note placeholder')
-        api('PATCH', f'repos/{REPO}/releases/{RELEASE}', {'target_commitish': SOURCE, 'name': '电源设计工具箱 Windows 拓扑扩展 9.9.0-alpha.1（独立预发布）', 'body': body, 'prerelease': True})
+        api('PATCH', f'repos/{REPO}/releases/{RELEASE}', {'tag_name': TAG, 'target_commitish': SOURCE, 'name': '电源设计工具箱 Windows 拓扑扩展 9.9.0-alpha.1（独立预发布）', 'body': body, 'prerelease': True})
         for name in sorted(ASSETS):
             if name not in assets:
                 print('Uploading ' + name, flush=True)
@@ -212,10 +219,12 @@ def main():
             api('POST', f'repos/{REPO}/git/refs', {'ref': 'refs/tags/' + TAG, 'sha': SOURCE})
         if resolve_tag() != SOURCE:
             raise RuntimeError('Tag verification failed')
-        api('PATCH', f'repos/{REPO}/releases/{RELEASE}', {'draft': False, 'prerelease': True, 'make_latest': 'false'})
+        api('PATCH', f'repos/{REPO}/releases/{RELEASE}', {'tag_name': TAG, 'target_commitish': SOURCE, 'draft': False, 'prerelease': True, 'make_latest': 'false'})
     release = api('GET', f'repos/{REPO}/releases/{RELEASE}')
-    if release['draft'] or not release['prerelease'] or resolve_tag() != SOURCE or set(compare_assets(release, expected)) != ASSETS:
+    if release['tag_name'] != TAG or release['draft'] or not release['prerelease'] or resolve_tag() != SOURCE or set(compare_assets(release, expected)) != ASSETS:
         raise RuntimeError('Post-publication verification failed')
+    if api('GET', f'repos/{REPO}/releases/tags/{TAG}')['id'] != RELEASE:
+        raise RuntimeError('Release-by-tag lookup does not resolve to this release')
     receipt = {'release_url': release['html_url'], 'release_id': RELEASE, 'source_commit': SOURCE,
                'source_tree': TREE, 'publication_commit': os.environ['GITHUB_SHA'], 'windows_ci_run': RUN,
                'assets': expected, 'draft': False, 'prerelease': True, 'user_pc_gui_result_confirmed': False}
