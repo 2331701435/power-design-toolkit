@@ -7,6 +7,7 @@ import os
 import re
 import subprocess
 import sys
+import sysconfig
 from dataclasses import replace
 from pathlib import Path
 
@@ -57,8 +58,10 @@ def test_saved_devices_round_trip_and_report_recompute(tmp_path):
 def test_real_module_cli_and_installed_entry_point(tmp_path):
     project = tmp_path / 'project.json'
     save_project(INPUTS, project, synchronous_buck_devices=example_synthetic_devices())
+    installed_cli = Path(sysconfig.get_path('scripts')) / ('power-stage-design.exe' if os.name == 'nt' else 'power-stage-design')
+    assert installed_cli.is_file(), f'Installed console entry point is missing: {installed_cli}'
     for name, command in [('module', [sys.executable, '-m', 'power_stage_design']),
-                          ('installed', [str(Path(sys.executable).parent / 'power-stage-design')])]:
+                          ('installed', [str(installed_cli)])]:
         report = tmp_path / f'{name}.html'
         run = subprocess.run([*command, str(project), '--report', str(report)], cwd=ROOT,
                              env=dict(os.environ, QT_QPA_PLATFORM='offscreen'),

@@ -54,6 +54,7 @@
 
 Windows runner 使用现有 Python 3.11、PySide6 6.11.2 基线，并记录完整依赖版本。
 原生数值、GUI、C99、工程数据和打包合约测试使用 `QT_QPA_PLATFORM=windows`。
+文件选择器自动化使用真实 Qt widget 对话框与 Windows 图形后端；未验证 Windows 系统原生文件选择器。
 保留原发布流程的原生优先测试集合，同时加入 T22、T23、T24、项目和损耗专项回归。
 这是明确列出的 Windows 预发布资格检查，不等同于上游 Linux/macOS/Windows 全量发布。
 

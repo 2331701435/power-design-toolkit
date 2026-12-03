@@ -7,6 +7,7 @@ import os
 import re
 import subprocess
 import sys
+import sysconfig
 from dataclasses import replace
 from pathlib import Path
 import pytest
@@ -41,9 +42,11 @@ def test_public_project_cli_and_roundtrip(name, tmp_path):
     restored_inputs, restored = read_project(saved)
     assert restored_inputs == inputs
     assert restored["switch_devices"] == document["switch_devices"]
-    for command in ([sys.executable, "-m", "power_stage_design"],
-                    [str(Path(sys.executable).parent / ("power-stage-design.exe" if os.name == "nt" else "power-stage-design"))]):
-        output = tmp_path / (name + ".html")
+    installed_cli = Path(sysconfig.get_path("scripts")) / ("power-stage-design.exe" if os.name == "nt" else "power-stage-design")
+    assert installed_cli.is_file(), f"Installed console entry point is missing: {installed_cli}"
+    for entry_name, command in (("module", [sys.executable, "-m", "power_stage_design"]),
+                                ("installed", [str(installed_cli)])):
+        output = tmp_path / (name + "-" + entry_name + ".html")
         run = subprocess.run([*command, str(saved), "--report", str(output)], cwd=ROOT,
                              text=True, encoding="utf-8", capture_output=True, timeout=90,
                              env=dict(os.environ, PYTHONUTF8="1"))
