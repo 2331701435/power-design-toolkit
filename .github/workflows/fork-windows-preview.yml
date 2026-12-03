@@ -36,6 +36,8 @@ concurrency:
 
 env:
   PYTHONUTF8: "1"
+  PYTHONUNBUFFERED: "1"
+  PYTHONFAULTHANDLER: "1"
   PYTHONDONTWRITEBYTECODE: "1"
   QT_QPA_PLATFORM: windows
   MPLBACKEND: Agg
@@ -104,7 +106,9 @@ jobs:
           LLC_LAYOUT_EVIDENCE_DIR: ${{ github.workspace }}/build/fork-windows/layout
           PSD_EXPANSION_EVIDENCE_DIR: ${{ github.workspace }}/build/fork-windows/topology-layout
         run: |
-          python -m pytest -q -o addopts= -p no:cacheprovider \
+          # Stop on the first failure so a later native Qt abort cannot hide its traceback.
+          # A successful run still executes the complete unchanged gate list.
+          python -m pytest -x -vv -ra --capture=tee-sys --tb=long -o addopts= -p no:cacheprovider \
             --junitxml=build/fork-windows/windows-regression.xml \
             power_stage_design/tests/test_psfb_dense_polynomials.py \
             power_stage_design/tests/test_export_checks.py \
