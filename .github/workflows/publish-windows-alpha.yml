@@ -1,0 +1,43 @@
+name: Publish verified Windows topology alpha
+on:
+  push:
+    branches: [release/windows-alpha1]
+    paths:
+      - .github/workflows/publish-windows-alpha.yml
+      - packaging/publish_windows_alpha.py
+      - packaging/add_windows_notices.py
+      - docs/releases/windows-alpha1.md
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: publish-desktop-v9.9.0-topology-alpha.1
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.repository == '2331701435/power-design-toolkit' && github.ref == 'refs/heads/release/windows-alpha1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Verify original Windows evidence, add notices, and publish existing draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PYTHONUNBUFFERED: '1'
+        run: python3 packaging/publish_windows_alpha.py
+      - name: Preserve publication receipt
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-alpha1-publication-${{ github.sha }}
+          path: |
+            build/windows-publication/*
+            build/windows-publication-receipt.json
+          if-no-files-found: warn
+          retention-days: 30
