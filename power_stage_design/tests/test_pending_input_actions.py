@@ -29,7 +29,21 @@ from power_stage_design.project import read_project
 
 
 @pytest.fixture
-def desktop():
+def widget_file_dialogs():
+    # The chooser below drives real Qt widgets and QTimers. Windows' native
+    # OS dialog has neither that widget tree nor the same timer dispatch.
+    # Keep the Windows QPA backend; constrain only this test's dialog kind.
+    attribute = Qt.ApplicationAttribute.AA_DontUseNativeDialogs
+    previous = QApplication.testAttribute(attribute)
+    QApplication.setAttribute(attribute, True)
+    try:
+        yield
+    finally:
+        QApplication.setAttribute(attribute, previous)
+
+
+@pytest.fixture
+def desktop(widget_file_dialogs):
     app = QApplication.instance() or QApplication([])
     app.setQuitOnLastWindowClosed(False)
     view = PowerStageMainWindow()
@@ -175,26 +189,34 @@ def choose_file(dialog, path):
     dialog.activateWindow()
     assert QTest.qWaitForWindowActive(dialog, 2000), "file dialog did not activate"
     filename = dialog.findChild(QLineEdit, "fileNameEdit")
+    assert filename is not None, "Qt widget file dialog filename editor is missing"
     QTest.mouseClick(filename, Qt.MouseButton.LeftButton)
     assert filename.hasFocus(), "filename editor did not receive focus"
     filename.selectAll()
     QTest.keyClicks(filename, str(path))
     assert filename.text() == str(path)
     assert [Path(name) for name in dialog.selectedFiles()] == [Path(path)], dialog.selectedFiles()
-    save = dialog.findChild(QDialogButtonBox, "buttonBox").button(QDialogButtonBox.StandardButton.Save)
+    buttons = dialog.findChild(QDialogButtonBox, "buttonBox")
+    assert buttons is not None, "Qt widget file dialog button box is missing"
+    save = buttons.button(QDialogButtonBox.StandardButton.Save)
+    assert save is not None, "Qt widget file dialog Save button is missing"
     assert save.isEnabled()
     QTest.mouseClick(save, Qt.MouseButton.LeftButton)
 
 
 def test_real_file_dialog_chooser_activates_first_window(tmp_path):
     # No prior QApplication/window activation can mask the regression. Keep
-    # the real chooser, completer, typed absolute path and Save-button signal.
+    # the real Qt widget chooser, completer, typed absolute path and Save
+    # signal. This does not automate the Windows OS-native file picker.
     script = """
 import sys
 from pathlib import Path
-from PySide6.QtCore import QTimer
+from PySide6.QtCore import QTimer, Qt
 from PySide6.QtWidgets import QApplication, QFileDialog
 from power_stage_design.tests.test_pending_input_actions import choose_file
+attribute = Qt.ApplicationAttribute.AA_DontUseNativeDialogs
+previous = QApplication.testAttribute(attribute)
+QApplication.setAttribute(attribute, True)
 app = QApplication([])
 app.setQuitOnLastWindowClosed(False)
 assert app.activeWindow() is None
@@ -222,10 +244,15 @@ watchdog = QTimer()
 watchdog.setSingleShot(True)
 watchdog.timeout.connect(timeout)
 watchdog.start(5000)
-path, _ = QFileDialog.getSaveFileName(None, 'Save', 'default.json', 'JSON (*.json)')
-assert not errors, errors
-assert events == ['accepted'], events
-assert Path(path) == Path(sys.argv[1]), (path, sys.argv[1])
+try:
+    path, _ = QFileDialog.getSaveFileName(None, 'Save', 'default.json', 'JSON (*.json)')
+    assert not errors, errors
+    assert events == ['accepted'], events
+    assert Path(path) == Path(sys.argv[1]), (path, sys.argv[1])
+finally:
+    chooser.stop()
+    watchdog.stop()
+    QApplication.setAttribute(attribute, previous)
 """
     completed = subprocess.run(
         [sys.executable, "-c", script, str(tmp_path / "pending.json")],

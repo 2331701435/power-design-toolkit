@@ -24,6 +24,8 @@
 
 包未签名，Windows 可能显示 SmartScreen 提示。fork 启动入口停用指向上游的
 自动更新；后续更新请手动从本 fork Releases 获取。原源码启动入口的更新策略不变。
+基础界面和数值计算无需另外安装 Python。GCC、ngspice/libngspice 不属于此 ZIP 的内置工具；使用相应编译或电路仿真功能时，仍需另装并配置。生成 C99 文本或 SPICE 网表不等于在使用者电脑上完成编译或仿真；本次 CI 的相关证据绑定其 Windows runner 环境。
+
 公开算例在 `_internal/fork_examples/power_stage_design`，模型说明与许可在
 `_internal/fork_docs`，ZIP 根目录另附中文使用说明和 GPL-3.0 许可。
 

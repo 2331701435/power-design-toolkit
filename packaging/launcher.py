@@ -11,6 +11,30 @@ from html import unescape
 from pathlib import Path
 
 
+def _require_saved_power_stage_project(path, expected_inputs, expected_identity, expected_loop_settings):
+    """Check a project through the production strict reader and recomputation.
+
+    Legacy projects omit unused newer options. Compare every parsed input,
+    including all option dataclasses, without requiring redundant null keys.
+    """
+    from power_stage_design.project import read_project
+
+    actual_inputs, saved = read_project(path)
+    differences = []
+    if actual_inputs != expected_inputs:
+        differences.append("inputs")
+    if actual_inputs.design_id != expected_identity:
+        differences.append("recomputed_design_id")
+    if saved["result_identity"] != expected_identity:
+        differences.append("result_identity")
+    if saved["loop_settings"] != expected_loop_settings:
+        differences.append("loop_settings")
+    if differences:
+        raise RuntimeError("PSD packaged saved project differs from the current result: "
+                           + ", ".join(differences))
+    return saved
+
+
 def _exercise_power_stage(stage, directory: Path) -> dict:
     """Run independent CCM checks through the real widget/save/report workflow."""
     import numpy as np
@@ -76,9 +100,7 @@ def _exercise_power_stage(stage, directory: Path) -> dict:
         project = directory / f"{inputs.topology}.json"
         report_path = directory / f"{inputs.topology}.html"
         stage.save_to(project)
-        saved = json.loads(project.read_text(encoding="utf-8"))
-        if saved["inputs"] != asdict(inputs) or saved["result_identity"] != result.design_id or saved["loop_settings"] != settings:
-            raise RuntimeError("PSD packaged saved project differs from the current result")
+        _require_saved_power_stage_project(project, inputs, result.design_id, settings)
         # Change state before restoring, so a no-op loader cannot pass.
         stage.set_inputs(cases[1 if inputs.topology == "T01" else 0][0])
         stage.open_from(project)
@@ -331,7 +353,8 @@ def _exercise_parameter_suggestion(stage, directory, app, *, ripple, maximum_dut
     project = directory / f"{source.topology}-suggestion.json"
     report = directory / f"{source.topology}-suggestion.html"
     stage.save_to(project)
-    saved = json.loads(project.read_text(encoding="utf-8"))
+    saved = _require_saved_power_stage_project(
+        project, proposal.inputs, stage.result.design_id, stage._loop_settings)
     _require(saved["parameter_suggestion"] == record and DesignInputs(**saved["inputs"]) == proposal.inputs,
              "saved proposal lost inputs or provenance")
     stage.set_inputs(PRESETS["T01"])
@@ -344,7 +367,8 @@ def _exercise_parameter_suggestion(stage, directory, app, *, ripple, maximum_dut
     stage.report_to(report)
     html = report.read_text(encoding="utf-8")
     data = json.loads(unescape(html.split('<h2>可复现数据</h2><pre>', 1)[1].split('</pre>', 1)[0]))
-    _require(data["parameter_suggestion"] == record and data["inputs"] == saved["inputs"]
+    _require(data["parameter_suggestion"] == record
+             and data["inputs"] == json.loads(json.dumps(asdict(proposal.inputs)))
              and data["design_id"] == stage.result.design_id and data["metrics"] == stage.result.metrics
              and data["stress"] == stage.result.stress, "proposal report lost actual result or provenance")
     stage.tabs.setCurrentIndex(0)

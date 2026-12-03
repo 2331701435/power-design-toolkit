@@ -192,3 +192,71 @@ print(json.dumps(matrix, sort_keys=True))
                           timeout=120, check=False)
     assert done.returncode == 0, done.stdout + done.stderr
     assert json.loads(done.stdout)['baseline'] == '400V_to_53V_3kW'
+
+
+@pytest.mark.parametrize("values", [
+    ("T01", 12, 5, 3, 100e3, 47e-6),
+    ("T02", 24, 48, 2, 100e3, 100e-6),
+    ("T09", 48, 12, 1, 100e3, 1e-3),
+])
+def test_packaged_saved_project_gate_accepts_legacy_optional_omission(values, tmp_path):
+    import importlib.util
+    from power_stage_design.models import DesignInputs
+    from power_stage_design.project import save_project
+    inputs = DesignInputs(*values, turns_ratio_np_ns=4 if values[0] == "T09" else 1)
+    path = tmp_path / "legacy.json"
+    save_project(inputs, path)
+    saved = json.loads(path.read_text(encoding="utf-8"))
+    assert "four_switch_options" not in saved["inputs"]
+    assert "active_clamp_options" not in saved["inputs"]
+    spec = importlib.util.spec_from_file_location("pdt_legacy_save_gate", ROOT / "packaging/launcher.py")
+    launcher = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(launcher)
+    launcher._require_saved_power_stage_project(path, inputs, inputs.design_id, None)
+
+
+@pytest.mark.parametrize("tamper", ["input", "numeric_identity", "identity", "unknown_input", "missing_input", "loop_settings"])
+def test_packaged_saved_project_gate_rejects_tampered_project(tamper, tmp_path):
+    import importlib.util
+    from power_stage_design.models import DesignInputs
+    from power_stage_design.project import project_document
+    inputs = DesignInputs("T01", 12, 5, 3, 100e3, 47e-6)
+    document = project_document(inputs)
+    if tamper == "input":
+        document["inputs"]["vin_v"] = 13  # Still physically valid; recomputation must differ.
+    elif tamper == "numeric_identity":
+        document["inputs"]["vin_v"] = 12.0  # Equal as a number, distinct serialized design identity.
+    elif tamper == "identity":
+        document["result_identity"] = "stale historical identity"
+    elif tamper == "unknown_input":
+        document["inputs"]["unrecognized_option"] = 1
+    elif tamper == "missing_input":
+        del document["inputs"]["vin_v"]
+    else:
+        document["loop_settings"] = {"unexpected": True}
+    path = tmp_path / "tampered.json"
+    path.write_text(json.dumps(document), encoding="utf-8")
+    spec = importlib.util.spec_from_file_location("pdt_tampered_save_gate", ROOT / "packaging/launcher.py")
+    launcher = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(launcher)
+    with pytest.raises((ValueError, RuntimeError)):
+        launcher._require_saved_power_stage_project(path, inputs, inputs.design_id, None)
+
+
+def test_packaged_saved_project_gate_rejects_valid_loop_change(tmp_path):
+    import copy
+    import importlib.util
+    from power_stage_design.project import read_project, save_project
+    inputs, original = read_project(ROOT / "examples/power_stage_design/buck-loop.json")
+    expected = original["loop_settings"]
+    changed = copy.deepcopy(expected)
+    changed["compensator"]["r1_ohm"] *= 1.1
+    path = tmp_path / "changed-loop.json"
+    save_project(inputs, path, loop_settings=changed)
+    restored, document = read_project(path)  # A valid project, not a parser rejection.
+    assert restored == inputs and document["loop_settings"] != expected
+    spec = importlib.util.spec_from_file_location("pdt_loop_save_gate", ROOT / "packaging/launcher.py")
+    launcher = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(launcher)
+    with pytest.raises(RuntimeError, match="loop_settings"):
+        launcher._require_saved_power_stage_project(path, inputs, inputs.design_id, expected)
