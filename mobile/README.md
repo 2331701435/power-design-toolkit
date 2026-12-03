@@ -4,6 +4,8 @@ Android 与 iPhone 工程共用本地界面和原工具箱的 Python 计算核�
 
 Android 的 `app-debug.apk` 用于开发测试和个人安装，使用调试签名，不是应用商店发布包。将 APK 传到手机后打开，按 Android 提示允许该来源安装。系统与 WebView 要求、构建步骤、APK 位置和签名说明见 [手机工程构建说明](../docs/MOBILE_BUILD.md)。
 
+本 fork 的下载、调试签名升级和预发布检查见 [手机预发布说明](../docs/MOBILE_RELEASE.md)。
+
 ## 从算例开始
 
 1. 打开“工具箱”，等待右上角显示“本机离线运行”。可搜索模块名称或拓扑关键词。
