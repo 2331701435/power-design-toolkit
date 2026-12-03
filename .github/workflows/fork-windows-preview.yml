@@ -120,6 +120,8 @@ jobs:
             power_stage_design/tests/test_topology_expansion_project.py \
             power_stage_design/tests/test_topology_expansion_desktop.py \
             power_stage_design/tests/test_fork_windows_package.py \
+            llc_design/tests/test_release_verification.py \
+            llc_design/tests/test_psd_native_release_contract.py \
             power_stage_design/tests/test_psfb_dense_polynomials.py \
             power_stage_design/tests/test_export_checks.py \
             power_stage_design/tests/test_verified_c99_delivery.py \
@@ -146,9 +148,7 @@ jobs:
             power_control_tools/tests/test_type_compensator_schematic.py \
             power_stage_design/tests/test_pending_input_actions.py \
             power_stage_design/tests/test_advanced_edit_identity.py \
-            power_stage_design/tests/test_llc_external_controller_contract.py \
-            llc_design/tests/test_release_verification.py \
-            llc_design/tests/test_psd_native_release_contract.py
+            power_stage_design/tests/test_llc_external_controller_contract.py
       - name: Require unchanged source after qualification
         shell: pwsh
         run: python packaging/verify_fork_windows.py check-source

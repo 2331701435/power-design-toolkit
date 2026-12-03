@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import ast
+import json
 
 import pytest
 
@@ -109,3 +110,58 @@ def test_packaging_text_io_is_explicitly_utf8():
             if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr in {"read_text", "write_text"}:
                 assert any(keyword.arg == "encoding" and isinstance(keyword.value, ast.Constant)
                            and keyword.value.value == "utf-8" for keyword in node.keywords), name
+
+
+@pytest.mark.parametrize("topology", ["T05", "T11", "T18"])
+def test_advanced_proof_identity_accepts_known_null_omission(topology):
+    proof = release._proof()
+    # Existing model-generated IDs cover the complete modern dict with nulls.
+    _validate(proof)
+    inputs = proof["power_stage_advanced"][topology]["inputs"]
+    for key in ("four_switch_options", "active_clamp_options"):
+        assert inputs.pop(key) is None
+    if topology == "T05":
+        for values in (proof["power_stage_priority"]["advanced_suggestion"]["inputs"],
+                       proof["power_stage_priority"]["advanced_suggestion"]["proposal"]["source_inputs"]):
+            for key in ("four_switch_options", "active_clamp_options"):
+                values.pop(key)
+    _validate(proof)
+
+
+@pytest.mark.parametrize("topology", ["T05", "T11", "T18"])
+@pytest.mark.parametrize("option", ["four_switch_options", "active_clamp_options"])
+def test_advanced_proof_rejects_unrelated_nonnull_options_even_with_forged_hash(topology, option):
+    import hashlib
+    proof = release._proof()
+    case = proof["power_stage_advanced"][topology]
+    case["inputs"][option] = {"foreign_model": True}
+    canonical = {key: value for key, value in case["inputs"].items()
+                 if key not in ("two_switch_options", "qr_options", "psfb_options",
+                                "four_switch_options", "active_clamp_options") or value is not None}
+    case["design_id"] = hashlib.sha256(json.dumps(
+        {"model_version": "psd-piecewise-2", "inputs": canonical}, sort_keys=True).encode()).hexdigest()[:20]
+    with pytest.raises(RuntimeError, match="advanced inputs"):
+        _validate(proof)
+
+
+@pytest.mark.parametrize("section", ["advanced", "priority"])
+def test_unknown_null_input_is_not_silently_ignored(section):
+    proof = release._proof()
+    if section == "advanced":
+        proof["power_stage_advanced"]["T11"]["inputs"]["unknown_option"] = None
+    else:
+        case = proof["power_stage_priority"]["full_bridge_suggestion"]
+        case["inputs"]["unknown_option"] = None
+        case["proposal"]["source_inputs"]["unknown_option"] = None
+    with pytest.raises(RuntimeError, match="identit"):
+        _validate(proof)
+
+
+@pytest.mark.parametrize("option", ["four_switch_options", "active_clamp_options"])
+def test_priority_proof_rejects_unrelated_nonnull_options(option):
+    proof = release._proof()
+    case = proof["power_stage_priority"]["full_bridge_suggestion"]
+    case["inputs"][option] = {"foreign_model": True}
+    case["proposal"]["source_inputs"][option] = {"foreign_model": True}
+    with pytest.raises(RuntimeError, match="priority inputs"):
+        _validate(proof)

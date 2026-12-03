@@ -17,6 +17,19 @@ from collections.abc import Sequence
 from pathlib import Path
 
 
+_PSD_OPTION_KEYS = ("two_switch_options", "qr_options", "psfb_options",
+                    "four_switch_options", "active_clamp_options")
+
+
+def _canonical_psd_inputs(inputs):
+    """Match model identity while retaining unknown fields and non-null values."""
+    canonical = dict(inputs)
+    for name in _PSD_OPTION_KEYS:
+        if canonical.get(name) is None:
+            canonical.pop(name, None)
+    return canonical
+
+
 def _print_console(text: str, *, end: str = "\n") -> None:
     """Keep evidence logging usable on legacy Windows console encodings.
 
@@ -122,13 +135,10 @@ def _validate_completion_report(report):
         option_key, revision = options[topology]
         if (not isinstance(inputs, dict) or inputs.get("topology") != topology
                 or not isinstance(inputs.get(option_key), dict) or inputs[option_key].get("model_revision") != revision
-                or any(inputs.get(other) is not None for other, _ in options.values() if other != option_key)
+                or any(inputs.get(other) is not None for other in _PSD_OPTION_KEYS if other != option_key)
                 or not isinstance(case.get("provenance"), dict) or not case["provenance"]):
             raise RuntimeError("packaged self-test report lacks exact advanced inputs/provenance")
-        canonical = dict(inputs)
-        for name, _ in options.values():
-            if canonical.get(name) is None:
-                canonical.pop(name, None)
+        canonical = _canonical_psd_inputs(inputs)
         try:
             identity = hashlib.sha256(json.dumps({"model_version": "psd-piecewise-2", "inputs": canonical},
                 sort_keys=True, allow_nan=False).encode()).hexdigest()[:20]
@@ -183,10 +193,7 @@ def _validate_completion_report(report):
 
 
 def _priority_identity(inputs):
-    canonical = dict(inputs)
-    for name in ("two_switch_options", "qr_options", "psfb_options"):
-        if canonical.get(name) is None:
-            canonical.pop(name, None)
+    canonical = _canonical_psd_inputs(inputs)
     return hashlib.sha256(json.dumps({"model_version": "psd-piecewise-2", "inputs": canonical},
                                     sort_keys=True, allow_nan=False).encode()).hexdigest()[:20]
 
@@ -213,6 +220,9 @@ def _validate_priority_report(report):
         if (record.get("algorithm") != "volt-second-targets-1" or not isinstance(source, dict)
                 or not isinstance(targets, dict) or not isinstance(achieved, dict)
                 or inputs.get("topology") != topology or source.get("topology") != topology
+                or any(values.get(key) is not None for values in (source, inputs)
+                       for key in _PSD_OPTION_KEYS
+                       if key != ("two_switch_options" if topology == "T05" else None))
                 or targets.get("max_duty") != maximum or targets.get("size_turns_ratio") is not False
                 or any(targets.get(key) is not None for key in
                        ("secondary_ripple_pp_a", "magnetizing_ripple_pp_a", "reflected_voltage_v"))
