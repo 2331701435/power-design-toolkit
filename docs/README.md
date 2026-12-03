@@ -1,5 +1,8 @@
 # 中文文档索引
 
+
+Windows 独立预发布的下载、源码绑定与真实 EXE 检查见 [本 fork 的 Windows 发布说明](FORK_WINDOWS_RELEASE.md)。
+
 这里收录 Power Design Toolkit 当前维护的工程说明，帮助查找功能、模型边界、数据来源和可复现证据。本索引对应 `feat/topology-expansion` 源码分支，包含 T22/T23/T24；原 T01 和旧项目保持兼容。本次整理只更新中文入口，详细模型文档保留各自原语言。
 
 [返回中文首页](../README.md) · [原英文 README（完整保留）](../README.en.md)

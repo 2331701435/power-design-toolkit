@@ -1,0 +1,189 @@
+name: Fork Windows topology preview
+run-name: Windows fork alpha · ${{ github.sha }}
+
+on:
+  push:
+    branches: [feat/topology-expansion]
+    paths:
+      - .github/workflows/fork-windows-preview.yml
+      - packaging/fork_windows_launcher.py
+      - packaging/verify_fork_windows.py
+      - packaging/launcher.py
+      - packaging/verify_bundle.py
+      - power_stage_design/**
+      - llc_design/**
+      - pfc_design/**
+      - power_control_tools/**
+      - power_codegen/**
+      - power_sim/**
+      - dab_design/**
+      - engineering_data/**
+      - examples/power_stage_design/**
+      - pyproject.toml
+      - docs/FORK_WINDOWS_RELEASE.md
+      - docs/T22_SYNCHRONOUS_BUCK.md
+      - docs/T23_FOUR_SWITCH_BUCK_BOOST.md
+      - docs/T24_ACTIVE_CLAMP_FLYBACK.md
+
+# This workflow only builds reviewable artifacts. It cannot create a tag,
+# GitHub Release or PR, and never changes the upstream release workflow.
+permissions:
+  contents: read
+
+concurrency:
+  group: fork-windows-${{ github.sha }}
+  cancel-in-progress: false
+
+env:
+  PYTHONUTF8: "1"
+  PYTHONDONTWRITEBYTECODE: "1"
+  QT_QPA_PLATFORM: windows
+  MPLBACKEND: Agg
+  FORK_RELEASE_TAG: desktop-v9.9.0-topology-alpha.1
+
+jobs:
+  windows:
+    if: github.repository == '2331701435/power-design-toolkit' && github.ref == 'refs/heads/feat/topology-expansion'
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout the exact feature commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Set up the existing Python 3.11 release baseline
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Prepare fork identity before generating any build files
+        shell: pwsh
+        run: python packaging/verify_fork_windows.py prepare --tag "$env:FORK_RELEASE_TAG"
+      - name: Install isolated build and qualification dependencies
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install "pyinstaller>=6,<7" setuptools wheel
+          python -m pip install -e ".[gui,dev,web,agent]"
+          python -m pip check
+          python -m pip freeze --all | Out-File -FilePath build/fork-windows/dependencies.txt -Encoding utf8
+      - name: Expose Windows fonts to the upstream offscreen self-test
+        shell: pwsh
+        run: |
+          $fonts = Join-Path $env:WINDIR 'Fonts'
+          if (-not (Test-Path -LiteralPath $fonts -PathType Container)) { throw "System fonts missing" }
+          "QT_QPA_FONTDIR=$fonts" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+      - name: Install the native C99 compiler required by existing gates
+        uses: msys2/setup-msys2@v2
+        id: msys2
+        with:
+          msystem: UCRT64
+          install: mingw-w64-ucrt-x86_64-gcc
+      - name: Expose GCC to Windows Python
+        shell: pwsh
+        env:
+          MSYS2_LOCATION: ${{ steps.msys2.outputs.msys2-location }}
+        run: '"$env:MSYS2_LOCATION\ucrt64\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append'
+      - name: Verify actual Windows test prerequisites
+        shell: bash
+        run: |
+          python - <<'PY'
+          import platform, shutil, subprocess, sys
+          import PySide6
+          from PySide6.QtWidgets import QApplication
+          assert sys.platform == "win32" and platform.machine().lower() == "amd64"
+          assert sys.version_info[:2] == (3, 11) and PySide6.__version__ == "6.11.2"
+          assert QApplication([]).platformName() == "windows"
+          compiler = shutil.which("gcc")
+          assert compiler, "native C99 qualification must not skip"
+          subprocess.run([compiler, "--version"], check=True)
+          PY
+      - name: Run native release and fork regression gates
+        shell: bash
+        env:
+          LLC_LAYOUT_EVIDENCE_DIR: ${{ github.workspace }}/build/fork-windows/layout
+          PSD_EXPANSION_EVIDENCE_DIR: ${{ github.workspace }}/build/fork-windows/topology-layout
+        run: |
+          python -m pytest -q -o addopts= -p no:cacheprovider \
+            --junitxml=build/fork-windows/windows-regression.xml \
+            power_stage_design/tests/test_psfb_dense_polynomials.py \
+            power_stage_design/tests/test_export_checks.py \
+            power_stage_design/tests/test_verified_c99_delivery.py \
+            power_stage_design/tests/test_toolbox_presentation.py::test_all_real_tools_show_chinese_results_exact_exports_and_invalidation \
+            power_stage_design/tests/test_toolbox_presentation.py::test_large_real_map_and_curves_have_bounded_preview_and_complete_exact_export \
+            power_control_tools/tests/test_fra_tuning_map_gui.py::test_saved_session_preserves_utf8_bytes_and_restores \
+            power_control_tools/tests/test_fra_tuning_map_gui.py::test_exported_scan_has_exact_csv_bytes_and_consumes_without_blank_rows \
+            power_stage_design/tests/test_independent_validation.py \
+            power_stage_design/tests/test_psfb_magnetizing_sizing.py \
+            power_stage_design/tests/test_packaging_contract.py \
+            llc_design/tests/test_integrated_magnetics_gui.py \
+            llc_design/tests/test_windows_offscreen_fonts.py \
+            llc_design/tests/test_llc_desktop_layout.py \
+            llc_design/tests/test_llc_layout_metrics.py \
+            llc_design/tests/test_launcher_visibility.py \
+            llc_design/tests/test_td_passive_consumers.py \
+            llc_design/tests/test_two_stage_desktop.py \
+            llc_design/tests/test_v3_dynamics_control.py \
+            llc_design/tests/test_worker_submission.py \
+            llc_design/tests/test_worker_producer_lifetime.py \
+            llc_design/tests/test_schematic_rendering.py \
+            power_stage_design/tests/test_schematic_references.py \
+            llc_design/tests/test_control_diagram_routes.py \
+            power_control_tools/tests/test_type_compensator_schematic.py \
+            power_stage_design/tests/test_pending_input_actions.py \
+            power_stage_design/tests/test_advanced_edit_identity.py \
+            power_stage_design/tests/test_llc_external_controller_contract.py \
+            power_stage_design/tests/test_synchronous_buck_stage.py \
+            power_stage_design/tests/test_synchronous_buck_losses.py \
+            power_stage_design/tests/test_synchronous_buck_project.py \
+            power_stage_design/tests/test_synchronous_buck_desktop.py \
+            power_stage_design/tests/test_four_switch_buck_boost.py \
+            power_stage_design/tests/test_active_clamp_flyback.py \
+            power_stage_design/tests/test_multi_switch_losses.py \
+            power_stage_design/tests/test_topology_expansion_project.py \
+            power_stage_design/tests/test_topology_expansion_desktop.py \
+            power_stage_design/tests/test_fork_windows_package.py \
+            llc_design/tests/test_release_verification.py \
+            llc_design/tests/test_psd_native_release_contract.py
+      - name: Require unchanged source after qualification
+        shell: pwsh
+        run: python packaging/verify_fork_windows.py check-source
+      - name: Build the actual Windows x64 executable
+        shell: bash
+        run: |
+          python -m PyInstaller --noconfirm --clean --windowed \
+            --name PowerDesignToolkit-Fork --contents-directory _internal --paths packaging \
+            --collect-data llc_design --collect-data pfc_design --collect-data power_codegen \
+            --collect-data power_stage_design --add-data "engineering_data:engineering_data" \
+            --add-data "build/fork-windows/resources:." \
+            --collect-submodules llc_design --collect-submodules pfc_design --collect-submodules power_codegen \
+            --collect-submodules power_control_tools --collect-submodules power_sim \
+            --collect-submodules dab_design --collect-submodules power_stage_design \
+            packaging/fork_windows_launcher.py
+      - name: Run complete frozen self-test and native fork GUI self-test
+        shell: pwsh
+        run: python packaging/verify_fork_windows.py verify dist/PowerDesignToolkit-Fork/PowerDesignToolkit-Fork.exe
+      - name: Package and verify ZIP CRC resources executable and hashes
+        shell: pwsh
+        run: python packaging/verify_fork_windows.py package dist/PowerDesignToolkit-Fork
+      - name: Upload only the verified Windows preview files
+        uses: actions/upload-artifact@v4
+        with:
+          name: fork-windows-x64-${{ github.sha }}
+          path: release/fork-windows/*
+          if-no-files-found: error
+          retention-days: 30
+      - name: Preserve qualification logs and layout evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fork-windows-evidence-${{ github.sha }}
+          path: |
+            build/fork-windows/*.json
+            build/fork-windows/*.xml
+            build/fork-windows/*.log
+            build/fork-windows/dependencies.txt
+            build/fork-windows/layout
+            build/fork-windows/topology-layout
+          if-no-files-found: warn
+          retention-days: 30
