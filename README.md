@@ -1,870 +1,215 @@
-# Power Design Toolkit
+# Power Design Toolkit — 电源设计工具箱
 
-> Release v9.9.0 (published 2026-10-22 from `2bf8f6e`): three-platform CI (Run `39421045389`) and Windows x64 / macOS arm64 frozen packages verified; general auto-publication in `build-release.yml` remains paused. Newer control fan-out frozen-runtime chains remain bounded as documented; see [validation status](docs/CONTROL_FANOUT_VALIDATION.md#completed-local-acceptance-2026-10-20-0734-utc).
+面向电力电子设计的开源工程工具，覆盖功率级、LLC、DAB、PFC、磁件、数字控制、频率响应分析（FRA）、C99 导出与可选开关仿真。桌面、命令行和已有 Web/MCP 接口复用确定性的 Python 计算内核。
 
-> **Open-source power electronics CAE toolkit for power-stage design, LLC, PFC, FRA, digital control, C99 code generation and switching verification.**
+**本页对应用户 fork 的 `feat/topology-expansion` 源码分支。** 本分支新增独立的 **T22 同步 Buck、T23 四开关非反相 Buck-Boost、T24 有源钳位反激**；保留原 T01 二极管 Buck 和旧项目身份。原作者仓库与 `main` 不在此次改动范围。本 fork 的 Windows 独立预发布使用 `desktop-v9.9.0-topology-alpha.1` 等单独标签；是否已有安装附件及其实际验证范围，以[发布页](https://github.com/2331701435/power-design-toolkit/releases)为准。预发布仍保留模型与硬件验证边界，macOS 本轮不提供新增安装包。也可按下方步骤安装此分支源码。
 
-Power Stage Designer · LLC · DAB TPS · Totem-Pole PFC · Vienna / Two-Level PFC · SRF / DDSRF / DSOGI PLL · Multi-harmonic PR · Magnetics · FRA · C99 · ngspice · Web / MCP
+[中文文档索引](docs/README.md) · [原英文 README（完整保留）](README.en.md) · [三种新增拓扑的审查与验证记录](docs/TOPOLOGY_EXPANSION_REVIEW.md) · [原作者仓库](https://github.com/yangshuai2022-star/power-design-toolkit) · [GPL-3.0 许可证](LICENSE)
 
-[![Build & Test](https://github.com/yangshuai2022-star/power-design-toolkit/actions/workflows/build-release.yml/badge.svg)](https://github.com/yangshuai2022-star/power-design-toolkit/actions/workflows/build-release.yml)
-[![ngspice Smoke](https://github.com/yangshuai2022-star/power-design-toolkit/actions/workflows/ngspice-smoke.yml/badge.svg)](https://github.com/yangshuai2022-star/power-design-toolkit/actions/workflows/ngspice-smoke.yml)
-![Python](https://img.shields.io/badge/Python-%3E%3D3.10-blue)
-![Source version](https://img.shields.io/badge/source-9.9.0-informational)
-[![GitHub Release](https://img.shields.io/github/v/release/yangshuai2022-star/power-design-toolkit)](https://github.com/yangshuai2022-star/power-design-toolkit/releases/latest)
-![License](https://img.shields.io/badge/license-GPL--3.0-green)
+## Windows 独立运行包
 
-Power Design Toolkit is an engineering-oriented power-electronics design and digital-control platform. It connects **power-stage design, component/loss screening, multi-fidelity models, measured FRA data, exact discrete controller H(z), stability analysis, C99 code generation, firmware-correlated switching co-simulation and Agent/API access** in one codebase.
+到本 fork 的发布页选择 **Windows 拓扑扩展预发布**，下载实际列出的 Windows x64 ZIP。校验 SHA-256 后完整解压，保留同目录依赖并运行其中的 EXE，无需另装 Python。不要把 GitHub 自动生成的 Source code 压缩包当作可执行安装包。上游原版安装包不含本分支新增拓扑；以附件内的 fork 来源记录、完整提交号和自检证明识别版本。
 
-**v9.9.0 (released 2026-10-22):** Power Stage Designer, shared-waveform LLC/PFC analysis, integrated LLC resonant magnetics, source-backed CSC selection, corrected circuit drawings, DAB/Vienna/three-phase PFC control workspaces and session/export safeguards. Tag [`v9.9.0`](https://github.com/yangshuai2022-star/power-design-toolkit/releases/tag/v9.9.0) (`2bf8f6e`, Actions Run `39421045389`) passed Ubuntu, Windows x64 and macOS arm64 tests plus Windows/macOS frozen-bundle qualification; general automated release publishing in `build-release.yml` remains paused. Explicit engineering boundaries remain: T05/T11/T18 TI parity is PARTIAL, DAB covers forward power-command voltage loops, Vienna uses ABC control, missing loss terms remain UNKNOWN, and software/model evidence does not establish hardware validation. See [validation and source identities](docs/PSD_VALIDATION_REPORT.md), [current control-stage validation](docs/CONTROL_FANOUT_VALIDATION.md) and [Install and run](#8-install-and-run).
+未签名的测试程序可能显示 Windows 来源提示。先核对来源及校验值；应用验证不代替电路实测。每次预发布的实际 Windows 版本、打包检查和仍未验证事项以对应发布说明为准。
 
-**Guided loop follow-up:** The launcher’s **系统建模与设计 / Guided System Design** connects LLC FM and TTPL PFC models to their actual expert loop workspaces. Recent audits corrected timing/hold wiring, continuous-transfer coefficient preservation, per-loop Nyquist limits, ADC headroom checks and phase-budget composition. Default TTPL outer-loop margins remain low; a plotted Bode curve is not hardware approval. Other Guided topology adapters remain disabled, and saved expert settings are authoritative rather than the historical wizard form. See [exact scope and validation](docs/GUIDED_LOOP_VALIDATION.md); current-source whole-suite and package requalification are pending.
+## 从哪里开始
 
-Reproducible [LLC Two-Stage GUI/CLI input examples](examples/llc_two_stage/README.md) include a nominal WARN candidate with explicit Apply/save/report steps and a physically rejected candidate that must remain unavailable for Apply. They preserve the 20% validity gate and distinguish nominal TD losses from the remaining FHA workpoints.
+- **使用新增拓扑：** 阅读下面的模型范围，安装源码后打开内置算例；需要批量计算或报告时使用同一个命令行入口。
+- **使用原有工具箱：** 从桌面启动器进入功率级设计、LLC、DAB、PFC、控制工具或 FRA 工作区。
+- **核查结果：** 查看项目中的输入与器件来源、报告中的模型域和未知项，再参照对应验证文档。保存项目时保留输入与来源，重开后重新计算。
 
-**Control-workspace fan-out (development checkpoint):** DAB now exposes forward TPS/SPS power-command loops, exact controller import, explicit candidate Apply, retained operating points and reproducible report/C99 delivery. Two-level PFC uses the same exact native/imported H(z) in its nonlinear runtime, lifted local model and exports. Vienna adds per-loop valid bands, source-bound candidates, sessions and reports; its ABC model remains distinct from dq. See the [capability matrix](docs/CONTROL_FANOUT_MATRIX.md) and [stage validation](docs/CONTROL_FANOUT_VALIDATION.md). Complete fixed-source qualification of this checkpoint is pending; detailed analog ADC parity and Vienna timing/energy-chain corrections remain open.
+![Power Design Toolkit 桌面启动器](docs/assets/power-stage-launcher-720p.png)
 
-## Current capabilities
+*仓库保留的实际 Qt 开发界面截图。它展示桌面入口，不代表本分支的新安装包验证或硬件实测。*
 
-One toolkit connects power-stage design, magnetics, loss estimation, voltage/current waveforms, control-loop design, measured FRA, digital coefficients and C99 export.
+## 新增拓扑与模型范围
 
-| Module | Implemented capabilities | Workspace / documentation |
-|---|---|---|
-| **Guided System Design** | Eight-page setup linked to the actual LLC FM voltage loop or TTPL current/voltage loops; explicit SOC timing, command hold, ADC headroom and valid per-loop Bode bands, candidate Apply and reproducible expert sessions | Launcher → 系统建模与设计; [verified paths, repairs and limits](docs/GUIDED_LOOP_VALIDATION.md) |
-| **Power Stage Designer** | 20 direct periodic stage models, existing LLC HB/FB integration, component-linked voltage/current and total/AC RMS, target-driven parameter suggestions, analog loops, calculators, corner scans and reproducible projects/reports | Power Stage Designer; [scope and feature matrix](docs/PSD_FEATURE_MATRIX.md) |
-| **LLC resonant converter** | FHA, multi-harmonic HB, switched time-domain analysis, gain/ZVS maps, primary/SR device libraries, magnetics, digital voltage control, interleaving and optional ngspice correlation | LLC Design; [model hierarchy](docs/LLC_MODELING.md) |
-| **DAB TPS** | Operating-point sweeps, periodic L / L+Cp solutions, power/backflow/capacitor stress, PWM counts, automatic calculation on point selection and 10 fps periodic replay | DAB TPS; [model conventions](docs/DAB_TPS_AND_THREE_PHASE_DQ.md) |
-| **DAB digital control and optimization** | PI→Pcmd→TPS→Vout small-signal model, discrete Bode/poles, reference/load steps, controller import/C99, constrained optimization and quantized-candidate checks | DAB → Voltage Loop / TPS Optimization; [engineering notes (Chinese)](docs/engineering-expansion.md#dab-电压环与约束优化) |
-| **Single-phase Totem-Pole PFC** | L/C sizing, device/capacitor/thermal analysis, PF/THD, zero-crossing/minimum-pulse behavior, sensing and dual-loop control, exact H(z), C99 and shared-ngspice closed loop | PFC → TTPL Engineering; [workflow](docs/PFC_ENGINEERING_WORKSPACE.md) |
-| **Three-phase two-level PFC** | Six-switch SVPWM, decoupled dq dual-loop control, three selectable PLLs, frequency/phase/load disturbances, multi-rate stability, and device/inductor/capacitor stress and loss | PFC → Three-Phase Two-Level dq / PLL |
-| **Vienna PFC** | ABC current control, DC-bus/midpoint balance, three-level modulation, sectors/waveforms, RMS/peak currents, PF/ITHD, device/core/capacitor losses and two center-switch implementations | PFC → Vienna; [analysis scope (Chinese)](docs/engineering-expansion.md#电流损耗与效率的范围) |
-| **Three-PLL comparison** | SRF, DDSRF and dual-SOGI positive-sequence PLLs under identical inputs; locking, phase error, frequency ripple, ABC/positive-sequence outputs, diagrams, CSV and C99 | Two-Level / Vienna → PLL Comparison; DDSOGI denotes DSOGI here |
-| **Digital control and multi-harmonic PR** | PI/PIF/PID/Type-II/III and more; selectable quasi-PR harmonics 1/3/5/7/9/11, branch/combined Bode, float32 coefficients and C function export | Control Tools; [PR equations and coefficients (Chinese)](docs/MULTI_PR_AND_MAGNETICS.md) |
-| **Core/material database** | 46 complete core/bobbin presets and 137 legacy references, plus 630 explicit CSC part numbers, 318 source-specific geometries and 44 printed bias/loss formulas; source/conflict tracking, bounded calculations and saved identity | LLC → Transformer Design → Core Catalog; PFC → TTPL / Vienna → Inductor Design → CSC PDF source catalog |
-| **Magnetic models and complex impedance** | Waveform-based iGSE, Litz/Dowell loss, complex-impedance fitting/SPICE, and an optional 3C90 residual model that passed an independent-test gate | [Magnetic modeling, data and AI validation (Chinese)](docs/engineering-expansion.md#ai-的独立验证与接入边界) |
-| **FRA and measured tuning** | Bode100/SIMPLIS/CSV import, existing-controller de-embedding, Fc/PM/GM/Ms/Mt, automatic design, measured PI tuning map and MATLAB/Python research exports | FRA Loop Designer; [measured tuning map](docs/FRA_TUNING_MAP.md) |
-| **Web / Agent** | FastAPI/Web and MCP interfaces backed by shared deterministic kernels | [Web](docs/WEB_DEPLOYMENT.md) / [MCP](docs/AGENT_MCP.md); desktop additions do not automatically add API coverage |
+三种新增拓扑都有独立编号、原理图、带符号的器件电压/电流波形、峰值与全周期 RMS、器件应力、独立开关数据记录，以及项目保存重开和 HTML 报告入口。器件损耗是独立后处理，不改变理想稳态波形、占空比或功率平衡。
 
-**Source and binary releases:** This page describes its source checkout; unpublished additions are identified above. Check the corresponding Release notes for features included in a binary package. The latest additions provide software models and data-based validation; they do not establish hardware closed-loop or high-voltage validation. Power Stage Designer, DAB and three-phase additions primarily target desktop/Python use; new Web/MCP coverage is not implied. C99 exports provide controller/PLL reference functions without board-specific PWM/ADC drivers.
+| 拓扑 | 已实现内容 | 必须了解的边界 | 详细说明 |
+| --- | --- | --- | --- |
+| **T22 同步 Buck** | 理想互补 Q1/Q2、占空比、电感纹波、两管带符号波形与全周期 RMS、独立器件损耗记录 | `0 < Vout < Vin`，电感谷值电流严格为正的 CCM，零死区、零二极管压降；不支持 DCM、反向电流或有限开关过渡 | [T22 模型与算例](docs/T22_SYNCHRONOUS_BUCK.md) |
+| **T23 四开关非反相 Buck-Boost** | Buck、Boost 和显式两状态 `buck_boost` 调制；四个开关分别计算，包含常导通支路 | 正电流 CCM、零死区、零压降；`auto` 在 Vin=Vout 时切换为两状态策略并提示，不模拟特定控制器的连续过渡区 | [T23 调制、方程与限制](docs/T23_FOUR_SWITCH_BUCK_BOOST.md) |
+| **T24 有源钳位反激** | 互补驱动的初级谐振子模式；有限 Llk/Cclamp、实际初级电流与励磁电流、钳位环流、主开关开通时的次级换流重叠 | 仅第一谐振波瓣，要求钳位区间次级持续导通；零死区、零压降；不支持次级提前截止、其他谐振模式、启动、突发或特定控制器控制律 | [T24 电路、模型域与算例](docs/T24_ACTIVE_CLAMP_FLYBACK.md) |
 
-**Latest engineering additions:** [Detailed notes, limitations and reproduction (Chinese)](docs/engineering-expansion.md) · [Control validation](docs/benchmarks/control_validation.json) · [Independent magnetic-model test](docs/benchmarks/magnetic_ai.json) · [Optimization comparison](docs/benchmarks/dab_optimization.json) · [Regression scope (Chinese)](docs/benchmarks/regression.md)
+T24 的 `inductance_h` 表示 Lm，必须显式提供正的初级漏感 Llk。`mode=auto` 允许模型域内的励磁电流过零并标为 `ACF`；`mode=ccm` 要求励磁电流始终为正。Q1/Q2 电流仍可能为负，不能用励磁电流代替实际器件电流。超出各拓扑声明范围的输入会被拒绝。
 
-**Latest reliability audit:** Fixed stale controller exports, out-of-order PFC results, DAB Cp linearization/discrete-model consistency, and LLC three-phase waveform rendering. Each workspace shows **Author: 杨帅 / Yang Shuai**, email and WeChat in the existing upper-right toolbar row. The launcher puts **功率级设计 / Power Stage Designer** first, with direct Buck/Boost/Buck-Boost/full-bridge descriptions and all existing workspace entries retained. See [the earlier UI audit](docs/UI_ALGORITHM_AUDIT.md) and [current PSD/shared-consumer validation](docs/PSD_VALIDATION_REPORT.md).
+**兼容性：** T01 仍是原二极管 Buck；T23 不替代 T05 两开关 Buck-Boost；T24 不替代 T09 反激、T10 双管反激、T11 准谐振反激或 T12 有源钳位正激。旧项目无需新增器件字段；原 T01 算例的设计身份 `3999e680cbe7f7dc5c19` 和模拟环路保留。新增三种拓扑尚未接入模拟补偿器综合或元件参数建议功能。
 
-The project is built around four rules:
+### 公开数据手册与损耗计算
 
-1. **One engineering model, multiple front ends.** Desktop GUI, CLI, Web/API, MCP and code generation reuse shared Python kernels instead of re-implementing equations in each interface.
-2. **Exact digital-control semantics.** A designed discrete transfer function is passed as its real `b/a` coefficients; it is not silently re-fit into a different PI/PID form or re-discretized inside downstream simulation.
-3. **Model boundaries are explicit.** FHA, HB, switched time-domain, measured FRA, small-signal Bode, firmware runtime and ngspice answer different questions.
-4. **Evidence is not collapsed into one word.** Software regression, simulator execution and hardware validation are separate evidence levels.
+每个开关使用各自的公开数据手册记录或明确标注的合成测试数据，保存型号、来源 URL、参考页、温度、VGS、RG 和估算假设。公开算例使用 TI CSD17308Q3 / CSD17577Q3A 的参考电阻数据，不代表推荐器件方案。
 
-Completed LLC and TTPL PFC control analyses can be exported as standalone
-**MATLAB `.m` / Python `.py` research scripts**, with exact controller coefficients,
-sample times, explicit frequency-data boundaries and numerical self-checks.
-See [Research model export](docs/RESEARCH_MODEL_EXPORT.md).
+- 导通损耗使用全周期 `Irms² × RDS(on)(T)`。温度改变时需要有依据的温度系数；门极电压与参考条件不匹配或参数缺失时，结果保持未知。
+- 适用的正向硬开关支路可分别输入 Eon/Eoff，按实际事件电压和电流进行声明过的局部 V/I 比例估算；温度、VGS、RG 必须匹配参考条件。允许的比例范围是软件筛选边界，不是厂商精度保证。
+- T22 低侧、T23 反向沟道换流与 T24 谐振过渡不能直接套用普通正向硬开关能量。缺少依据的开关损耗保持 `UNKNOWN`，不假定 ZVS/ZCS，不把未知项当作零。
+- 不在导入的 Eon/Eoff 上重复叠加 Coss/Eoss/Qrr。报告中的“已知项小计”不等于完整损耗、效率、结温或安全工作区验证；驱动、磁件、ESR 和未解析换流等缺项会保留。
 
-Digital Control Tools also includes a **parallel multi-harmonic quasi-PR** page
-(1/3/5/7/9/11, branch/total Bode, float32 coefficients and C99 functions).
-PFC inductor results provide measured complex-impedance fitting and SPICE export.
-See [Multi-harmonic PR and magnetics](docs/MULTI_PR_AND_MAGNETICS.md).
+公开 MOSFET 算例未提供 Eon/Eoff，因此相应开关损耗为未知。合成算例用于独立算术验算，与商业器件数据分开标识。模型与方法来源见 [T22](docs/T22_SYNCHRONOUS_BUCK.md)、[T23](docs/T23_FOUR_SWITCH_BUCK_BOOST.md)、[T24](docs/T24_ACTIVE_CLAMP_FLYBACK.md) 及[汇总审查](docs/TOPOLOGY_EXPANSION_REVIEW.md)中的厂商引用。
 
-![Power Design Toolkit launcher with its first-level Power Stage Designer entry](docs/assets/power-stage-launcher-720p.png)
+### 可复算的输入
 
-*Actual development-source Qt capture at 1280×720, 100% scale: the first-level Power Stage Designer entry and every existing workspace are visible. This Linux/offscreen capture does not qualify native Windows/macOS display scaling.*
-
----
-
-## 1. 30-second engineering workflow
-
-```mermaid
-flowchart TD
-    A["Specification and measured data"] --> B["Power stage and component models"]
-    A --> C["Measured FRA and de-embedding"]
-    B --> D["Plant and digital controller"]
-    C --> D
-    D --> E["Bode, margins and sampled poles"]
-    E --> F["Exact H(z) and C99"]
-    E --> G["Closed-loop software verification"]
-    G --> H["Optional switching correlation"]
-    F --> I["Bench correlation and evidence"]
-    H --> I
-```
-
-A typical LLC path is:
-
-```text
-400 V -> 53 V / 3 kW specification
-    -> Lr / Cr / Lm and operating region
-    -> primary / SR device selection and comparison
-    -> FHA / HB / switched-TD comparison
-    -> digital voltage-loop model
-    -> exact H(z) controller
-    -> PM / GM / sensitivity checks
-    -> C99 float32_t export
-    -> shared-ngspice switching correlation
-    -> traceable evidence matrix
-```
-
-A typical single-phase TTPL PFC path is:
-
-```text
-Vin / Vbus / Pout / fsw specification
-    -> Lboost / Cbus sizing
-    -> MOSFET / loss / thermal screening
-    -> settled AC line cycle / PF / THD
-    -> switching / zero-crossing verification
-    -> sensing / ADC / current + voltage loop design
-    -> exact current + voltage H(z)
-    -> C99 contract
-    -> float32 sensing / ADC / delay / anti-windup / zero-cross runtime
-    -> shared-ngspice four-switch closed loop
-    -> hardware correlation
-```
-
-The first maintained reference case is [`LLC_400V_53V_3kW`](reference_designs/LLC_400V_53V_3kW/README.md). Its bench status is intentionally `UNKNOWN`; software evidence is not presented as hardware sign-off.
-
----
-
-## 2. Six engineering workspaces
-
-The desktop launcher opens six independent workspaces while preserving state during switching, plus Guided System Design.
-
-| Workspace | Main purpose | Typical outputs |
+| 文件 | 用途 | 工作点 |
 | --- | --- | --- |
-| **Power Stage Designer** | General converter stages, component-linked schematics/waveforms, analog-loop design and engineering calculators | Periodic voltage/current, peak/average/total and AC RMS, L/Lm/turns-ratio suggestions, Type II/III R/C values, margins, explicit corner extrema, project JSON, waveform CSV and printable HTML |
-| **LLC Design** | Resonant tank, operating region, Q/ZVS, magnetics, primary/SR devices, interleaving, waveforms, small signal and digital voltage loop | Lr/Cr/Lm, gain map, device/loss comparison, stress data, FHA/HB/TD comparison, Gvf(s/z), exact H(z), PM/GM, shared-ngspice closed-loop verification |
-| **DAB TPS** | TPS operating points, sampled voltage-loop design and constrained optimization | D1/D2/D3, periodic playback, L/L+Cp waveforms, stresses, Pcmd→Vout model, Bode/poles, closed-loop steps, PWM-verified candidates, coefficients/C99 and JSON/CSV; ZVS remains UNKNOWN |
-| **PFC Design** | TTPL, three-phase two-level dq and Vienna | Topology-specific current/voltage control, PLL comparisons, sizing/stress/loss, PF/THD, Bode, coefficients/C99; shared-ngspice closed loop currently for TTPL |
-| **Control Tools** | Digital controller/filter and parallel multi-harmonic quasi-PR design | H(s)/H(z), Bode, step/impulse, poles/zeros, SOS/DF2T, selectable PR harmonics 1/3/5/7/9/11, float32 coefficients, C99 |
-| **FRA Loop Designer** | Controller design from measured frequency response | Bode100/SIMPLIS import, controller de-embedding, Equivalent Plant, Fc/PM/GM/Ms/Mt, Auto Design, model ID, C99 |
+| [synchronous-buck-datasheet.json](examples/power_stage_design/synchronous-buck-datasheet.json) | T22，公开数据手册记录 | 12 V → 5 V，3 A |
+| [synchronous-buck-synthetic.json](examples/power_stage_design/synchronous-buck-synthetic.json) | T22，合成电阻与能量计算测试 | 12 V → 5 V，3 A |
+| [four-switch-buck.json](examples/power_stage_design/four-switch-buck.json) | T23，自动选择 Buck | 12 V → 5 V，3 A |
+| [four-switch-boost.json](examples/power_stage_design/four-switch-boost.json) | T23，自动选择 Boost | 5 V → 12 V，3 A |
+| [four-switch-unity.json](examples/power_stage_design/four-switch-unity.json) | T23，显式两状态 Buck-Boost | 12 V → 12 V，3 A |
+| [active-clamp-flyback.json](examples/power_stage_design/active-clamp-flyback.json) | T24，初级谐振子模式 | 12 V → 5 V，3 A，Np/Ns=1 |
+| [buck-loop.json](examples/power_stage_design/buck-loop.json) | 原 T01 二极管 Buck 与 VMC 环路 | 12 V → 5 V，3 A |
 
-The PFC workspace includes a separate **six-switch two-level dq plant** with
-SRF/DDSRF/dual-SOGI PLL selection, decoupled current loops, voltage PI, SVPWM,
-and frequency/phase/load disturbances. The source angle is used only to
-generate the grid and evaluate error, never as controller feedback. Both
-three-phase topologies provide carrier-reconstructed stress/loss analysis and
-an independent PLL comparison experiment. See [model contracts](docs/DAB_TPS_AND_THREE_PHASE_DQ.md)
-and [the current expansion](docs/engineering-expansion.md).
+新增算例使用 100 kHz、47 µH（T24 为 Lm）。T24 另有 Llk=1 µH、Cclamp=10 µF。它们是公开工程计算输入，没有实测波形或厂商硬件认证含义。
 
-### Power Stage Designer: specification → waveform → loop → report
+T22 独立验算：`D=5/12`，电感纹波 `0.620567375887 A pp`，Q1/Q2 全周期 RMS 分别为 `1.939941149 / 2.295369323 A`。采用合成的 25/12 mΩ 电阻时，两管导通损耗合计 `157.308935475 mW`。完整输入解释见[功率级算例目录](examples/power_stage_design/README.md)。
 
-Click the first launcher card, **功率级设计 / Power Stage Designer → 进入功率级设计**, or run `python -m power_stage_design`. Choose Buck, Boost, Buck-Boost or Full Bridge in the topology selector, edit the operating point, then click a physical schematic component to inspect its own voltage/current and stress statistics. On a short display, scroll the stage panel or collapse its schematic to view both plots and stress statistics together. The stage solver, component view, CSV and HTML report use the same calculated result.
+## 原有工具箱功能
 
-- **Direct stages:** Buck, Boost, inverting Buck-Boost, Fly-Buck, two-switch Buck-Boost, SEPIC, ZETA, Ćuk, Flyback, two-switch Flyback, QR Flyback, active-clamp Forward, Forward, two-switch Forward, Half Bridge, Push-Pull, Full Bridge, phase-shifted Full Bridge and series-capacitor Buck. LLC Half Bridge and Full Bridge open the existing LLC engine with the selected bridge identity.
-- **Declared physical domains:** Buck/Boost/Flyback support ideal periodic CCM/BCM/DCM with finite diode drop. Other stages retain their individual reset, load, ripple, commutation and conduction-mode restrictions; the topology name does not imply every operating mode. The ideal models remain available. An opt-in **Advanced physical parameters** tab adds explicit two-switch Coss/Ron/diode/winding dynamics, QR valley/delay/charge-curve and finite-Ron root policies, and a seven-state constant-Coss PSFB commutation model. Parameters, source and model revision are saved with each project. These are declared independent circuits/controllers, not inferred TI policies or hardware ZVS qualification. Their detailed bounds and acceptance evidence are in the feature matrix.
-- **Parameter suggestions:** explicit ripple/duty/reflected-voltage targets produce L/Lm/turns-ratio proposals as applicable. Preview the achieved values, explicitly apply, and recompute. Saved provenance retains targets and achieved values. These are single-operating-point suggestions; scan corners separately. Half Bridge, Push-Pull and Full Bridge suggestions include ordinary and joint magnetic-state CCM/BCM/DCM branches, with achieved ripple and duty checked by the actual forward solver. PSFB also accepts an explicit Lm ripple target; untargeted Lm and physical options remain user supplied. The half-bridge split capacitors enforce a fixed total DC bus and a declared 10% individual-ripple limit. Advanced two-switch Buck-Boost/PSFB proposals preserve their explicit physical options through Apply, project restoration and reports.
-- **Analog loops:** Buck VMC with Type II/III is the starting workflow. The complete calculator provides six strict-CCM plants: Buck VMC and peak-CMC Buck, Boost, inverting Buck-Boost, Forward and Flyback. Five physical compensation networks cover Type II, transconductance Type II, Type III, isolated Type II with Zener clamp, and isolated Type II with inner loop. An explicit exact integrator-branch action is available for the eligible networks, with the TI approximate-setting discrepancy explained. Ordinary edits refresh the current Bode analysis automatically. Target Fc/PM and preferred-series intent is saved separately from achieved results; synthesis reanalyzes the realized R/C values; finite amplifier, optocoupler and slope-compensation assumptions remain explicit. This analog analysis does not imply digital ADC/computation-delay qualification.
-- **Toolbox:** FET loss screening, load-step capacitance, capacitor current sharing, AC/DC bulk and hold-up capacitance, RCD/RC snubbers, preferred-value dividers, analog/GPIO output scaling, unit conversion, and LC/π filters with damping. Toolbox parameters have their own JSON save/open and result exports, with page-local imported-source identity, debounced current-result refresh and cancellable heavy file-open recomputation. Desktop capacitor sharing is single-frequency; explicit harmonic spectra are a Python feature. The published bulk-capacitor RMS approximation is not thermal-validated periodic RMS.
-- **Corner scans:** explicit Vin/load/component-tolerance combinations evaluate the same compensator, with per-metric worst-point identities. Unscanned regions and unknown total losses remain unverified.
-- **Reproducibility:** project JSON preserves full-precision inputs, model/controller/device snapshots, suggestions and scan requests. Reopening validates and recomputes; saved hashes or historical results are not fresh evidence. Input changes, stale asynchronous results and modal export races invalidate obsolete output. Export the current waveform CSV or printable HTML report, including matching loop and corner results.
+| 工作区或模块 | 主要功能与输出 | 文档 |
+| --- | --- | --- |
+| **功率级设计** | Buck、Boost、反相 Buck-Boost、Fly-Buck、SEPIC、ZETA、Ćuk、反激、正激、半桥、推挽、全桥、PSFB、串联电容 Buck 等周期模型；波形、应力、参数建议、环路、角点扫描、项目/CSV/HTML | [功能与模型域矩阵](docs/PSD_FEATURE_MATRIX.md) |
+| **LLC** | FHA、多谐波 HB、开关时域、增益/ZVS 地图；初级/SR 器件库、集成谐振磁件、交错、多层模型比较、数字电压环、两阶段候选优化 | [模型层级](docs/LLC_MODELING.md)、[两阶段算例](examples/llc_two_stage/README.md) |
+| **DAB TPS** | L 或 L+Cp 周期波形、功率/回流/电容应力、PWM 计数、周期回放；正向功率指令电压环、离散极点、约束优化、控制器/C99 导出 | [DAB 工作区与边界](docs/DAB_CONTROL_WORKSPACE.md) |
+| **单相图腾柱 PFC** | L/C 选值、器件/电容/热筛选、PF/THD、过零/最小脉宽、采样与双环、精确 H(z)、C99、可选 shared-ngspice 闭环 | [TTPL 工程流程](docs/PFC_ENGINEERING_WORKSPACE.md) |
+| **三相两电平 PFC** | 六开关 SVPWM、dq 解耦双环、PLL、扰动、多速率稳定性、器件/磁件/电容应力与损耗 | [dq 控制契约](docs/THREE_PHASE_DQ_WORKSPACE.md) |
+| **Vienna PFC** | ABC 电流环、母线电压与中点平衡、三电平调制、扇区/波形、PF/ITHD、两种中心开关结构及损耗筛选 | [Vienna 工作区与缺项](docs/VIENNA_LOOP_WORKSPACE.md) |
+| **PLL 比较** | SRF、DDSRF、双 SOGI 正序 PLL 在相同输入下比较；锁相、相位/频率误差、CSV、框图与 C99 | [DAB/三相模型约定](docs/DAB_TPS_AND_THREE_PHASE_DQ.md) |
+| **数字控制工具** | PI/PIF/PID、Type II/III、1P1Z/2P2Z/3P3Z、一般传函、离散化、Bode/阶跃/极零点、DF2T/SOS、float32 系数与 C99 | [数字控制架构](docs/DIGITAL_CONTROL_ARCHITECTURE.md) |
+| **多谐波准 PR** | 1/3/5/7/9/11 次并联谐振支路、分支/总 Bode、系数与 C 函数 | [PR 与磁件](docs/MULTI_PR_AND_MAGNETICS.md) |
+| **FRA 环路设计** | Bode100/SIMPLIS/CSV 导入、旧控制器去嵌入、Fc/PM/GM/Ms/Mt、自动设计、模型辨识、实测 PI 调参地图 | [FRA 契约](docs/FRA_LOOP_DESIGNER.md)、[调参地图](docs/FRA_TUNING_MAP.md) |
+| **磁件与器件数据** | 磁芯/骨架与 CSC 来源目录、iGSE、Litz/Dowell、复阻抗拟合/SPICE、受限材料模型与持久用户器件库 | [工程数据策略](docs/ENGINEERING_DATA.md)、[扩展说明](docs/engineering-expansion.md) |
+| **系统建模与设计** | 八步向导连接实际 LLC FM 电压环或 TTPL 双环；采样/时序、ADC 余量、候选显式应用与会话重算 | [向导验证范围](docs/GUIDED_LOOP_VALIDATION.md) |
+| **Web / MCP** | FastAPI 和 Agent 接口调用共享 Python 内核；具体覆盖以各接口文档为准 | [Web](docs/WEB_DEPLOYMENT.md)、[MCP](docs/AGENT_MCP.md) |
 
-**Related LLC/PFC/control fixes:** LLC HB/FB component selection now links primary/SR devices, windings and tank/output components to the same waveform result, including Co ESR and the modeled series resistance. Full Bridge also exposes signed DC-bus current and bus voltage. The ideal Half Bridge model does not resolve the redundant midpoint sources individually, so that source current remains explicitly unavailable. Accepted periodic TD waveforms feed semiconductor, magnetic, capacitor and damping calculations only for the matching converged operating point. PFC can use one qualified signed switched line-cycle source for PF/THD, device/capacitor losses, thermal screening and exports; incomplete PWM coverage cannot silently become full-period thermal evidence. Selected-device/bank overlays remain separate from the simulated circuit and require an electrical rerun after component changes. LLC SPICE dead-time current paths and PFC signed-current feedback were also repaired. Exact H(z)/FRA sessions preserve leading-zero delays and full-precision coefficients; stale analysis/candidate/export results are rejected across the existing workspaces.
+功率级工具箱还包含 FET 损耗筛选、负载阶跃电容、电容均流、AC/DC 母线与保持时间电容、RCD/RC 吸收、优选值分压、模拟/GPIO 输出缩放、单位换算及带阻尼 LC/π 滤波器。原拓扑仍各有 CCM/BCM/DCM、复位、寄生参数和换流约束；拓扑名称不代表覆盖全部工作模式。
 
-**LLC two-stage optimization:** the LLC workspace now has a bounded Stage-A FHA → Stage-B TD candidate page. Choose nominal-only or critical-point verification, inspect each candidate's exact source/loss scope, then explicitly Apply. Reopened candidate records are historical only until rerun. The CLI opt-in is `llc-design optimize --config project.json --profile current --two-stage --verification-scope nominal --top-n 1 --max-candidates 1 --output new-run-directory`. Two-stage output requires a **new directory** so rejected reruns cannot mix current metadata with old accepted reports. Rejected/UNKNOWN candidates produce evidence and a nonzero exit; they never fall back to an accepted FHA report. The existing command without `--two-stage` retains Stage-A behavior.
+LLC 与 TTPL 控制结果可导出 MATLAB/Python 研究脚本，保留精确控制器系数和频率范围。MATLAB 运行验证与 Python 回归是分别记录的证据。DAB 的 Cp 路径是周期功率映射，当前电压环面向正向功率指令；Vienna 使用 ABC 控制，其时域链与频域延迟/损耗链仍有文档列出的差异。桌面新增功能不会自动扩展 Web/MCP 覆盖范围。完整原有说明保留在 [README.en.md](README.en.md)。
 
-**Controller export evidence:** the LLC, Control Tools and FRA exact C99 paths release a usable header only after the actual host float32 compile/run check passes. FAIL or NOT_RUN headers are compile-blocked diagnostics with hash-bound evidence. PFC semantic firmware templates separately label configuration checks, numerical verification and hardware status. A host-gcc PASS does not qualify an MCU, ISR timing or a board.
+## 安装此分支并运行
 
-**Acceptance boundary:** the register covers 33 top-level stage/tool items, 11 nested loop plant/network items and six enhancements, for 50 explicit IDs. Its 30 verified-in-scope and three partial top-level labels are bounded capability labels, not release or hardware certification. Two-switch Buck-Boost, QR Flyback and PSFB retain unverified exact TI executable policies. Separately, unsupported model domains include asymmetric bridge/reset behavior, nonlinear commutation and zero-load/burst extensions where their rows exclude them; missing device/thermal data remain unknown. The integrated repairs now pass complete local regression and actual wheel/Linux frozen checks on their documented source identity. The separate CI file-dialog test correction and native Windows/macOS packages still require qualification. Existing measured-FRA analysis remains available; these software results do not establish new bench correlation, thermal/EMI or hardware safety. See the [per-priority topology scope](docs/PSD_FEATURE_MATRIX.md#latest-application-qualification-and-supported-scope-2026-10-19).
+源码要求 **Python 3.10+**，支持 Windows、macOS、Linux。桌面 GUI 额外使用 PySide6；可选 SPICE 路径需要单独安装 ngspice/libngspice。请在新目录和独立虚拟环境中操作。
 
-See the [feature matrix](docs/PSD_FEATURE_MATRIX.md), [validation report](docs/PSD_VALIDATION_REPORT.md) and [development status](docs/PSD_DEVELOPMENT_STATUS.md) for the supported domains, independent checks and remaining gates.
+### Windows PowerShell
 
-![Power Stage Designer showing the Buck schematic, Q1 waveforms and RMS statistics](docs/screenshots/power_stage_designer.png)
-
-*Actual Linux/offscreen Qt capture after opening and recomputing the included [Buck + VMC loop project](examples/power_stage_design/buck-loop.json); the stage waveform tab is shown. This is not a native Windows/macOS package test.*
-
-### DAB: operating point → controller → Vout
-
-Selecting **Operating point** automatically starts calculation when
-needed. Electrical waveforms can replay at a 100 ms frame interval, with pause
-and phase reset. This replays one computed steady-state period; it does not
-manufacture a transient simulation.
-
-The **Voltage Loop / TPS Optimization** tab reuses LLC digital-controller coefficients and adds:
-
-- PI or exact imported C(z) → forward power command → TPS or SPS → capacitor/load → Vout;
-- local power-map linearization, matched discrete bus-energy update and sample delay, Bode and discrete poles;
-- reference/load steps with nonlinear bus-energy integration and command limits;
-- formula/grid/multi-start constrained-search comparison and PWM-count checks;
-- explicit candidate Apply and fixed-controller operating-point scans;
-- typed sessions with fresh-process replay, HTML/JSON reports, standalone research scripts and portable controller C99.
-
-The input remains power command in watts: SPS phase is obtained by inversion. A
-raw phase-command controller and reverse-power loop are not implemented here.
-See [DAB workflow and limits](docs/DAB_CONTROL_WORKSPACE.md).
-
-The optional Cp path is a **periodic power map**, not a complete Cp/L transient
-state-space model. The optimizer uses exact ideal-L segment integrals and does
-not claim global optimality or ZVS proof.
-
-![DAB automatic operating-point calculation and periodic replay](docs/assets/dab-tps-periodic-replay.png)
-
-The FRA toolbar also opens a [measured PI tuning map](docs/FRA_TUNING_MAP.md): bind each scan to its actual controller and operating point, compare rounds on a sparse Kp×Ti map, and plan a local next scan. Predictions remain separate from measurements; no hardware parameters are applied.
-
-### Smart Control / Guided System Design (v9.8.1)
-
-From the launcher, **Guided System Design** builds a canonical closed-loop definition for LLC FM voltage-loop or single-phase Totem-Pole PFC (current + bus voltage), then hands it into the existing design/control engines. An interactive **Fc–PM Solution Map** synthesizes Tustin PI candidates for explicit application in the LLC/TTPL workspaces.
-
-The eight-step workflow is **Topology → Power Stage → Sensing → ADC → Modulator → Timing → Controller → Review**, with live summaries and guided-definition re-entry. LLC envelope/ZVS/FHA–TD/loss-provenance/thermal/optimizer foundations are described in [LLC Physics Model V2](docs/LLC_PHYSICS_MODEL_V2.md).
-
-v9.8.1 makes the assessment and its limits explicit:
-
-- **Actual LLC output headroom:** static normalized-PCMD headroom uses the active PI/PIF/2P2Z controller's `output_min/output_max`, intersected with the FM LUT's reachable PCMD range and the actual 0–1 clamp. For example, PCMD 0.75 with an upper limit of 0.6 gives **−0.15** upper headroom and a saturation warning. External H(z) without an absolute output-limit contract remains `UNKNOWN`; this is not a transient anti-windup test.
-- **Conditional adoption:** `FEASIBLE` means configured checks pass within the analyzed frequency band. Missing Fsw attenuation or required phase-crossover/GM evidence can produce `CONDITIONAL`. Review the reasons, enable **Allow conditional PI (unverified Fsw / GM)**, then explicitly **Apply conditional PI**. This does not upgrade missing evidence to a pass; `UNKNOWN` candidates and known constraint failures still block Apply.
-- **One PI across retained points:** analyze a real operating point, click **Retain current**, then repeat and select compatible snapshots. The nominal PI is evaluated unchanged at every selected point, with per-point results and worst observed metrics. Uncollected load/voltage/temperature/tolerance conditions remain unverified; missing pole-stability evidence remains `UNKNOWN`.
-- **Traceable exports:** Apply preserves conditional reasons, constraints, per-point results, exact controller identity and model/response signatures in LLC project JSON, MATLAB/Python research metadata, LLC/TTPL C99 design snapshots and TTPL H(z) manifests. Changed inputs, models, controllers or selected points invalidate stale candidates/evidence.
-
-#### Save and reopen LLC / TTPL control sessions
-
-LLC **Save project JSON** includes the control session; the PFC toolbar provides **Save / Open TTPL session**. Sessions preserve full-precision controller and model inputs, hidden sampling/sensing/timing fields, retained points, constraints and historical candidate/applied evidence. Legacy LLC spec/project files remain readable. This covers LLC/TTPL control design, not every workspace or FRA measurement session.
-
-Reopening restores inputs and history only. Saved curves, hashes and PASS/CONDITIONAL assessments are not fresh validation: Apply is disabled and conditional permission is reset. **Run the model again → regenerate candidates → explicitly Apply.** A selected point that cannot be recomputed blocks candidate generation until it is successfully rebuilt or explicitly deselected/removed. Files are validated before changing the current session and saved atomically.
-
-See [Smart Control evidence, common operating points and sessions (Chinese)](docs/smart_control_common_corners.md). These changes add software/model evidence, not hardware measurements, real ISR timing qualification or new float32 validation.
-
-The measured FRA PI experiment map and MATLAB/Python research exports remain available. Measured scans and local predictions stay separate; rational models and frequency-response data retain their declared boundaries. Python research scripts are regression-tested; MATLAB runtime execution has not been validated.
-
-Roadmap placeholders for other topologies are shown explicitly — they are not silently claimed as supported. Solution Map synthesis currently targets Tustin PI. Some advanced physics paths remain API/opt-in and are not yet integrated into every default GUI/PDF/Web consumer; see the explicit [model limitations](docs/LLC_MODEL_VALIDATION_REPORT.md).
-
----
-
-## 3. LLC capability
-
-### Electrical design and multi-fidelity analysis
-
-The LLC workspace keeps several model levels instead of forcing one solver to do every job:
-
-- **FHA** — fast fundamental-harmonic design baseline for tank synthesis, gain and operating-point work.
-- **Nonlinear multi-harmonic HB** — selected odd harmonics with rectifier commutation/polarity coupling.
-- **Internal switched time-domain solver** — piecewise nonlinear switching model with periodic steady-state solution.
-- **shared-ngspice verification** — optional circuit-level switching correlation driven by the toolkit's discrete controller runtime.
-
-The analysis also includes multi-load Q/gain maps, theoretical and engineering ZVS regions, operating trajectories, waveform reconstruction, transformer/resonant-inductor design, synchronous-rectifier timing/loss analysis, and fixed 2-phase/3-phase interleaved LLC analysis.
-
-### Primary / SR device library
-
-The LLC workspace includes built-in engineering-reference MOSFET records for primary and synchronous-rectifier positions, plus a persistent user library.
-
-Current device-library workflow includes:
-
-- Primary MOSFET and SR MOSFET selection;
-- create / edit / clone / delete user records;
-- JSON import/export;
-- built-in reference data kept separate from user data;
-- device comparison using the current LLC operating point;
-- conduction, turn-off, gate, Coss/deadtime and ZVS-margin related screening where the model provides the required data.
-Built-in generic/reference devices are not presented as vendor hardware sign-off. Datasheet curves and traceable vendor provenance remain a higher-fidelity data layer.
-
-### Digital voltage-loop chain
-
-```text
-Vref
- -> C(z)
- -> PCMD clamp
- -> PCMD/Frequency or PCMD/TBPRD FM block
- -> PWM / ZOH / timing delay
- -> Gvf
- -> Vout
- -> analog sensing
- -> ADC / multi-SOC / recursive averaging
- -> feedback
+```powershell
+git clone --branch feat/topology-expansion https://github.com/2331701435/power-design-toolkit.git power-design-toolkit-topology
+cd power-design-toolkit-topology
+py -3 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -e ".[gui]"
+.\.venv\Scripts\python.exe -m llc_design gui
 ```
 
-The analyzer reports detected gain/phase crossovers, phase/gain margins, sensitivity/complementary sensitivity, delay envelopes, discrete closed-loop poles, command headroom and polarity diagnostics.
-
-### Searchable transformer core / bobbin data
-
-Transformer design now provides search, shape filtering and parameter loading
-from **46 complete presets**, including 44 source-traced TDK core/bobbin pairs.
-Another **137 legacy records** remain searchable as reference data. Incomplete
-records and geometry conflicts are visible; core-window area is kept separate
-from usable bobbin winding area. Material fits and geometric/thermal assumptions
-retain their source pages, rows and warnings.
-
-The catalog also opens measured sinusoidal core-loss CSV comparison and an
-optional bounded 3C90 waveform predictor. It never substitutes that predictor
-for PC40/PC44 or another material. See [magnetic validation (Chinese)](docs/engineering-expansion.md#数据库与磁计算基准).
-
-### Integrated LLC resonant magnetics
-
-The LLC global input panel offers **磁件结构 / 集成谐振漏感** alongside the
-separate-Lr default. Supply a declared two-winding inductance matrix or consistent
-open/short measurements to derive Lr, APR Lm and the effective electrical ratio
-together. Physical core flux, winding geometry and loss use the actual turns ratio;
-the shared transformer has no duplicate external-inductor loss or thermal node.
-
-The winding screen includes insulation spacing, required build and unreachable
-leakage targets. Its labeled reference examples are software models, not tested
-hardware. Saved inputs, calculation books and formula PDFs retain source identity,
-the physical/APR distinction and geometry limits. See the [integrated LLC workflow](docs/magnetics/integrated_llc_workflow.md)
-for input definitions and the two-winding/full-bridge-secondary scope. Five
-independent actual consumer/identity/boundary/projection/TD-label checks pass on
-application source `4f9f5b4`; the installed wheel and actual Linux frozen runtime checks also pass. Native Windows/macOS qualification remains separate and pending.
-
-### Source-backed powder-core selection
-
-The added CSC reference catalog preserves **630 printed part numbers**, **318
-source-specific geometry records**, **1,294 availability rows** and **44 printed
-bias/loss formulas** from the supplied 2025 catalog. These counts are separate:
-a geometry or an availability row is not a manufactured SKU. Three companion
-documents remain separately searchable, including their application example and
-source conflicts. The original PDFs are not bundled as application assets.
-
-Open **PFC → TTPL Engineering / Vienna → 电感设计 → CSC PDF 来源磁环**.
-Search a printed part, inspect its source pages and missing fields, and calculate
-zero-bias inductance or bounded native-unit formula references. **保存磁件工程**,
-**打开磁件工程** and **磁件报告** preserve the selected source snapshot and
-recompute its outputs. The LLC transformer catalog also exposes these records as
-reference data; powder-core geometry does not become a complete ferrite/bobbin
-preset.
-
-Full PFC reference estimation requires an explicit, saved user model declaration
-when the PDFs do not define the loss-flux convention, waveform or application
-range. Defaults remain UNKNOWN. Conflicting identities cannot be overridden by a
-generic declaration, and legacy High Flux coefficients are never silently used.
-The worked 120 kHz / 1 kW document is an arithmetic replay of its own assumptions,
-not a production-solver acceptance case or manufacturer/hardware qualification.
-Current source/consumer and final artifact acceptance are tracked in the
-[validation report](docs/PSD_VALIDATION_REPORT.md).
-
-### ngspice boundary
-
-The current ngspice layer is a **switching-correlation model**, not a vendor semiconductor sign-off model. It does not claim release-accurate nonlinear Coss commutation, Qrr, switching loss, ringing or SR device stress.
-
-See [ngspice closed-loop architecture](docs/NGSPICE_CLOSED_LOOP.md).
-
----
-
-## 4. PFC capability
-
-### Single-phase TTPL Engineering Workspace
-
-The TTPL path is organized as an explicit eight-stage engineering workflow:
-
-```text
-1. Power Stage / Sizing
-        ↓
-2. Devices / Loss
-        ↓
-3. Capacitor / Thermal
-        ↓
-4. AC Line / PF / THD
-        ↓
-5. Switching / Zero Crossing
-        ↓
-6. Control / Sensing / Bode
-        ↓
-7. Exact H(z) / C99
-        ↓
-8. Closed-Loop Verification
-```
-
-#### Power stage / hardware sizing
-
-The deterministic engineering kernel covers specification-to-hardware calculations including:
-
-- low-line input RMS/peak current;
-- duty trajectory over the AC half-cycle;
-- boost-inductor ripple scan and required `Lboost`;
-- twice-line bus-ripple capacitance requirement;
-- hold-up capacitance requirement;
-- physical capacitor-bank selection and ESR transfer into downstream models.
-
-#### Devices / loss / thermal
-
-TTPL device screening includes HF active/synchronous positions and the line-frequency leg. The device database supports packaged records plus persistent user JSON records. Loss/thermal calculations remain engineering screening models; nonlinear vendor Coss/Qrr/Eon/Eoff surfaces and detailed heatsink/airflow correlation are separate fidelity layers.
-
-#### AC line / PF / THD / switching
-
-The time-domain PFC path provides:
-
-- settled AC-line-cycle reconstruction;
-- signed grid current versus rectified inductor current semantics;
-- PF, displacement/distortion factor and integer-harmonic THD;
-- DC-bus ripple and capacitor RMS current;
-- selected-workpoint switching waveforms;
-- minimum-pulse and zero-crossing state-machine observability.
-
-#### Exact H(z) and C99 handoff
-
-The analyzed current and voltage controllers are promoted into a formal `PFCControlHandoff` containing exact normalized `b[]`, `a[]`, sample rates, limits, provenance and nonlinear implementation semantics.
-
-```text
-H(z) = (b0 + b1 z^-1 + ...)/(1 + a1 z^-1 + ...)
-y[n] = sum(b[k] x[n-k]) - sum(a[k] y[n-k])
-```
-
-Downstream PFC simulation consumes those coefficients directly. **No Kp/Ti reconstruction and no second S-to-Z conversion are allowed in the closed-loop handoff.**
-
-The Exact H(z) stage can export the JSON contract and an audited C99 package.
-
-#### Firmware-correlated shared-ngspice closed loop
-
-The TTPL closed-loop verifier now connects the frozen H(z) controllers to a four-switch shared-ngspice power stage. The current fidelity layer includes:
-
-- float32 controller/state execution;
-- PI/PIF conditional-integrator anti-windup derived from the frozen discrete controller identity;
-- 2P2Z clamped-output history semantics;
-- configured analog sensing poles;
-- ADC-resolution quantization in calibrated engineering units;
-- multi-SOC recursive averaging and digital filtering;
-- configured control/computation/PWM timing;
-- PWM shadow-application timing;
-- eight-state TTPL zero-crossing runtime with PI reset and commutation states;
-- line-polarity-aware HF/LF gate scheduling;
-- real `libngspice` continuous inductor/capacitor state between digital events.
-
-This is **firmware-correlated switching co-simulation**, not a claim of instruction-level C2000 bit identity. The current schema does not yet encode board-specific ADC common-mode offset/rail clipping, full MCU peripheral register behavior, vendor nonlinear semiconductor models, layout parasitics or protection-state-machine hardware correlation.
-
-See [PFC Engineering Workspace](docs/PFC_ENGINEERING_WORKSPACE.md), [Exact H(z) handoff](docs/PFC_EXACT_HZ_HANDOFF.md) and [ngspice closed-loop architecture](docs/NGSPICE_CLOSED_LOOP.md).
-
-### Three-phase Vienna PFC
-
-Vienna currently includes:
-
-- DC-voltage outer loop plus stationary-frame ABC current loops;
-- split-bus midpoint balance loop;
-- three-phase voltage/current and split-bus sensing;
-- common-mode / third-harmonic modulation support;
-- full three-phase line-cycle solution and sector analysis;
-- three-level switching waveforms;
-- per-phase PF/THD and power analysis.
-
-New three-phase analysis adds inductor/device RMS and peak currents, switch and
-capacitor-current waveforms, copper/core/device/capacitor loss breakdowns, and
-PF/ITHD reporting. Vienna distinguishes **back-to-back MOSFET** and **diode bridge
-+ single MOSFET** center-switch implementations. Missing loss inputs are listed;
-reported efficiency includes only configured loss terms.
-
-The Vienna voltage plant now includes inductor-energy dynamics, the boost RHP
-zero, copper loss and R/CPL load slope. Existing current/voltage/midpoint Bode,
-sensing and delay models remain topology-specific. Carrier reconstruction is a
-local CCM screening model; zero-crossing DCM, device parasitics and hardware
-correlation remain outside its scope. Circuit-level Vienna closed-loop coverage
-does not follow from TTPL ngspice support. The present line-cycle waveform does
-not apply every Bode delay and does not yet share the complete bus-energy loss
-chain; changing those frequency-domain settings is not a matching transient
-validation. See [Vienna workflow and explicit model gaps](docs/VIENNA_LOOP_WORKSPACE.md).
-
-### Three-phase two-level dq control and PLL comparison
-
-The two-level model provides abc RL and bus-energy dynamics, measured-voltage PLL,
-dq current decoupling, voltage PI, current limits/slew and SVPWM. Its control page
-includes `Gi(s)=1/(Ls+R)`, the current-to-bus energy plant, PWM delay and a lifted
-multi-rate voltage-loop model with margins and discrete-pole checks. The current
-native PI retains forward-Euler integration and the outer native PI retains
-backward-Euler integration, matching the time-domain runtime. Exact imported
-controllers, sampled sensing, Apply, retained corners and saved/exported source
-identity share this model. See [the complete dq workflow contract](docs/THREE_PHASE_DQ_WORKSPACE.md).
-
-The shared PLL experiment compares **SRF / DDSRF / DDSOGI** under the same
-frequency/phase step, negative sequence, voltage harmonics and sag. DDSOGI here
-means **dual-SOGI positive-sequence DSOGI-PLL**, not an MSOGI harmonic bank.
-Outputs include abc voltage, estimated phase, phase/frequency error, lock flags,
-positive-sequence alpha/beta, block diagrams and portable C99 implementations.
-Host-C agreement is checked; no TI-target timing or hardware validation is claimed.
-
-![SRF, DDSRF and dual-SOGI PLL comparison in the actual Qt application](docs/assets/three-phase-pll-comparison.png)
-
----
-
-## 5. Control Tools
-
-`power_control_tools` is the common controller/filter engine used across the project.
-
-Current structures include:
-
-`Integrator · PI · PIF · PID · PIDF · Type-II · Type-III · Modified PI · Lead · Lag · 1P1Z · 2P2Z · 3P3Z · General · Parallel Multi-harmonic Quasi-PR`
-
-Supported workflows include:
-
-- analog controller/filter definition;
-- Tustin, prewarped Tustin and backward-Euler discretization;
-- exact discrete frequency response;
-- Bode, step/impulse and pole-zero analysis;
-- DF2T/SOS coefficient representation;
-- single-file C99 `float32_t` export;
-- generated-C verification against the Python reference when a C compiler is available.
-
-### Parallel quasi-PR: selectable harmonics 1 / 3 / 5 / 7 / 9 / 11
-
-Select any subset of harmonics, configure each branch's Kr and bandwidth, and
-add the common Kp **once**. Inspect branch/combined analog, digital and float32
-Bode curves, exact coefficients, output limits and C99 functions. The export
-includes coefficient update, IIR section, initialization, reset and controller
-step functions corresponding to the supplied control-function convention.
-
-This is a parallel resonant bank, not a cascade of resonant sections. Controller
-Bode alone does not prove power-stage closed-loop stability. See [equations,
-coefficient signs and C integration](docs/MULTI_PR_AND_MAGNETICS.md).
-
-Canonical coefficient convention:
-
-```text
-H(z) = (b0 + b1 z^-1 + ...)/(1 + a1 z^-1 + ...)
-
-y[k] = Sum(bi*x[k-i]) - Sum(aj*y[k-j])
-```
-
-See [Digital control architecture](docs/DIGITAL_CONTROL_ARCHITECTURE.md).
-
----
-
-## 6. FRA Loop Designer
-
-The FRA workspace is the measured-frequency-response path for controller redesign and verification.
-
-### Import formats
-
-- **Bode100 CSV**
-- **SIMPLIS TXT** (`frequency / gain / phase`)
-- **Generic frequency/gain/phase** text or CSV
-
-The GUI does not infer physical meaning merely from file columns. The user explicitly selects whether the measurement is:
-
-- **Plant TS** — already the plant/equivalent response; or
-- **Complete Loop TS** — includes the existing controller and requires de-embedding.
-
-For a measured complete loop:
-
-```text
-L_meas(jw) = C_old(jw) * G_rest(jw)
-G_rest(jw) = L_meas(jw) / C_old(jw)
-L_new(jw)  = C_new(jw) * G_rest(jw)
-```
-
-Raw measured complex points remain the authority for crossover and stability metrics. Low-order rational identification is optional and does not overwrite the measurement.
-
-See [FRA Loop Designer engineering contract](docs/FRA_LOOP_DESIGNER.md).
-
----
-
-## 7. Evidence-driven engineering
-
-Power Design Toolkit distinguishes **software reproducibility**, **model correlation** and **hardware validation**.
-
-| Evidence | Current meaning | Hardware verified |
-| --- | --- | ---: |
-| Python regression | Repository baseline reproduces within maintained tolerances | No |
-| Internal FHA/HB/TD and PFC time-domain comparison | Model implementations can be regression-tested | No |
-| Real ngspice path | Real simulator/runtime plumbing executes in CI, including shared-library closed-loop paths | No |
-| Firmware-correlated runtime | float32/state/timing semantics can be regression-tested against the software contract | No |
-| Bench measurement | `UNKNOWN` unless raw evidence and conditions are supplied | No by default |
-
-The common rule is:
-
-```text
-analytical model
- -> higher-fidelity software model
- -> firmware-correlated runtime
- -> circuit simulation
- -> measured hardware
- -> reviewed release evidence
-```
-
-Passing an earlier stage is evidence, not permission to skip a later stage.
-
-Historical complete local qualification on `6138f0fd36f07539f78ed208ca4cdee5ce2f136d` (tree-identical to remote `02c2ca3`) recorded **4,512 passed, 2 opt-in skips and 2 historical expected failures**, followed by both long consumers. Later installed-wheel/frozen results remain bound to their documented sources. Native snapshot `320b3e3` subsequently passed Linux CI and macOS full-suite, actual frozen self-test and package upload; Windows remained pending at this checkpoint. These results do not qualify the newer Guided/control fan-out. Its predecessor full run stopped at 66% without a terminal result and is **INCOMPLETE**; a new exact-source full/wheel/frozen qualification is required. See [current control-stage evidence](docs/CONTROL_FANOUT_VALIDATION.md) and [retained historical validation](docs/PSD_VALIDATION_REPORT.md). Publication remains paused; none of these software checks qualifies hardware or expands model domains.
-
-The historical application regression on clean source `4f9f5b4513a62fa9c5effb1b4cad5beacf36daac` completed: **4,140 passed, 2 opt-in skips, 2 historical expected failures and 43 warnings in 2,728.51 s**, exit 0, with all 760 tracked-file hashes unchanged. Final native owner/scene/plot/menu/group counts were zero; peak aggregate RSS was 1,847,560 KiB. The skips are the long real-PFC GUI and finite-Coss PSFB joint-sizing cases; both separate reruns passed on the same exact application source, and the installed-wheel/Linux frozen runtime checks passed on `759a8fb54a0443a2e97125335dc69b61b5942ec7`. The expected failures retain the backend single-2P2Z attainable-phase-margin limit. The final artifact/push SHA and any CI/docs-only source difference must be recorded separately; this full result must not be relabeled as a run on a later SHA. Earlier `bfc8bd9` results remain historical. See [PSD validation](docs/PSD_VALIDATION_REPORT.md).
-
-### Magnetic and optimization benchmarks
-
-| Independent check | Result | Scope |
-|---|---|---|
-| 3C90 magnetic residual model; all 70°C samples held out | MAPE **3.95%**, versus fitted iGSE **23.26%** | Public reference dataset, one material; no bench or cross-grade claim |
-| PC40 / PC44 graph fit against excluded manufacturer table point | **+12.76% / +8.28%** | Approximate 2002 catalog fit; discrepancy remains visible |
-| DAB surrogate-assisted search versus direct constrained search | About **0.78×** median online speed | No demonstrated benefit; not enabled in the production optimizer |
-| Earlier Litz calculation optimization | **2.09×** in the recorded microbenchmark | Caching/repeated-computation optimization, **not AI speedup** |
-
-Actual bench measurements are still needed to diagnose application-specific
-material, waveform or missing-loss errors. Reproduction scripts, data hashes,
-training/test boundaries and limitations are in [the engineering expansion](docs/engineering-expansion.md).
-
-Start with:
-
-- [Engineering validation policy](docs/ENGINEERING_VALIDATION.md)
-- [Reference Designs](reference_designs/README.md)
-- [Project JSON / provenance contract](docs/PROJECT_PROVENANCE.md)
-- [Engineering device/magnetics data policy](docs/ENGINEERING_DATA.md)
-
----
-
-## 8. Install and run
-
-### Binary packages
-
-Download packaged desktop binaries from the published [v9.9.0 release](https://github.com/yangshuai2022-star/power-design-toolkit/releases/tag/v9.9.0). Choose the platform ZIP under **Assets**, not GitHub's source-code archives. Python is not required for binary packages.
-
-| Release asset (`v9.9.0`) | Platform / launch path after extraction |
-| --- | --- |
-| [PowerDesignTool-Windows-x64.zip](https://github.com/yangshuai2022-star/power-design-toolkit/releases/download/v9.9.0/PowerDesignTool-Windows-x64.zip) | Windows 11 x64 — open `PowerDesignTool/PowerDesignTool.exe`; keep the extracted folder intact |
-| [PowerDesignTool-macOS-arm64.zip](https://github.com/yangshuai2022-star/power-design-toolkit/releases/download/v9.9.0/PowerDesignTool-macOS-arm64.zip) | macOS Apple Silicon — open `PowerDesignTool.app` |
-
-The release assets also include [SHA256SUMS.txt](https://github.com/yangshuai2022-star/power-design-toolkit/releases/download/v9.9.0/SHA256SUMS.txt) and frozen-app self-test reports for [Windows](https://github.com/yangshuai2022-star/power-design-toolkit/releases/download/v9.9.0/bundle-proof-Windows.json) and [macOS](https://github.com/yangshuai2022-star/power-design-toolkit/releases/download/v9.9.0/bundle-proof-macOS.json). Unsigned macOS builds may require approval through Finder **Open** after verifying the source. CI gates are described in [Release process](docs/RELEASE.md); they establish software startup/resource evidence, not hardware sign-off. Optional shared-ngspice verification still requires a separate `libngspice` installation.
-
-### Requirements (from source)
-
-- Python **3.10+**
-- Windows / macOS / Linux
-- PySide6 only for the desktop GUI
-- ngspice/libngspice only for the optional SPICE path
-
-### Core / CLI
-
-Run source-install commands from the repository root:
+### macOS / Linux
 
 ```bash
-git clone https://github.com/yangshuai2022-star/power-design-toolkit.git
-cd power-design-toolkit
-python -m pip install -e .
-```
-
-### Desktop GUI
-
-```bash
+git clone --branch feat/topology-expansion https://github.com/2331701435/power-design-toolkit.git power-design-toolkit-topology
+cd power-design-toolkit-topology
+python3 -m venv .venv
+source .venv/bin/activate
 python -m pip install -e ".[gui]"
 power-design-gui
 ```
 
-The repository-root launchers [`LLC工具.bat`](LLC工具.bat) (Windows) and [`LLC工具.command`](LLC工具.command) (macOS) start the same desktop application and can install missing GUI dependencies. These are Python/source launchers, not the packaged executables above.
+以下 `python` 命令均在上述虚拟环境中执行。Windows 可以继续使用 `.\.venv\Scripts\python.exe`，或先运行 `.\.venv\Scripts\Activate.ps1` 激活虚拟环境。只需要无 GUI 报告时，安装 `python -m pip install -e .` 即可，无需 `[gui]`。
 
-Equivalent source-tree entry:
-
-```bash
-python -m llc_design gui
-```
-
-### Power Stage Designer
-
-**Independent synchronous Buck (T22):** positive-current ideal CCM, Q1/Q2 waveforms and separate datasheet loss records, saved replay and headless reports. T01 remains the diode Buck. See [model domain, examples and loss limitations](docs/T22_SYNCHRONOUS_BUCK.md).
-
-After the desktop installation above, launch directly:
+### 打开功率级界面与重新生成报告
 
 ```bash
+# 功率级独立窗口
 python -m power_stage_design
+
+# 打开 T22、T23、T24 内置项目
+python -m power_stage_design examples/power_stage_design/synchronous-buck-datasheet.json
+python -m power_stage_design examples/power_stage_design/four-switch-boost.json
+python -m power_stage_design examples/power_stage_design/active-clamp-flyback.json
+
+# 不启动 Qt，重新计算并写出 HTML
+python -m power_stage_design examples/power_stage_design/synchronous-buck-datasheet.json --report synchronous-buck.html
+python -m power_stage_design examples/power_stage_design/four-switch-boost.json --report four-switch-boost.html
+python -m power_stage_design examples/power_stage_design/active-clamp-flyback.json --report active-clamp-flyback.html
+
+# 原 T01 的保存项目与环路仍可复算
+python -m power_stage_design examples/power_stage_design/buck-loop.json --report buck-loop.html
 ```
 
-Open the included Buck + VMC loop example, or recompute its HTML report directly:
+安装后的 `power-stage-design` 接受相同参数。`--report` 必须带已保存的功率级项目 JSON，不接受 LLC/TTPL 会话文件。桌面入口省略 `--report`，打开项目后重新计算，选择各器件查看波形/应力，再保存项目或导出当前报告。修改参数会使旧结果失效；历史报告或保存的哈希不代替新计算。
+
+根目录的 [LLC工具.bat](LLC工具.bat) 与 [LLC工具.command](LLC工具.command) 是 Python 源码启动脚本。原作者[已发布版本](https://github.com/yangshuai2022-star/power-design-toolkit/releases)中的桌面包具有各自版本范围，**不能据此认为包含本分支的 T22/T23/T24**。
+
+### 可选接口与开发环境
 
 ```bash
-python -m power_stage_design examples/power_stage_design/buck-loop.json
-python -m power_stage_design examples/power_stage_design/buck-loop.json --report buck-loop-report.html
-```
-
-You can substitute a project saved from the workspace. The installed `power-stage-design` command accepts the same arguments. `--report` requires a saved project and runs without Qt, so the core installation is sufficient for headless report recomputation. This uses PSD project JSON, not an LLC or TTPL session file.
-
-### Web edition
-
-```bash
+# Web：启动后访问 http://127.0.0.1:8000
 python -m pip install -e ".[web]"
 power-design-web
-```
 
-Then open `http://127.0.0.1:8000`.
-
-### Agent / MCP edition
-
-```bash
+# MCP：默认本机 stdio
 python -m pip install -e ".[agent]"
 power-design-mcp
-```
 
-The MCP server uses the official Python SDK v2 and defaults to local stdio. See [Agent / MCP interface](DC/power_design_codex_mcp.md).
-
-### Development environment
-
-```bash
+# 测试、GUI、Web、Agent 与可选研究依赖
 python -m pip install -e ".[dev,gui,web,agent,research]"
-pytest
+python -m pytest
 ```
 
-On headless Linux, run GUI regression with `QT_QPA_PLATFORM=offscreen python -m pytest`. Optional live SPICE checks also need ngspice/libngspice; an offscreen run does not qualify a native desktop installer.
+主命令还包括 `llc-design`、`pfc-design`、`pfc-control-lab`、`vienna-control-lab`、`power-control-tools` 和 `power-control-codegen`。接口和研究数据要求见[文档索引](docs/README.md)。缺少可选原始数据或外部模拟器时，对应功能有额外条件。
 
-### Optional research and catalog-import tools
+## 验证记录与工程边界
 
-```bash
-python -m pip install -e ".[research]"
-python tools/benchmark_magnetic_physics.py
-OPENBLAS_NUM_THREADS=1 python tools/benchmark_controls.py
-OPENBLAS_NUM_THREADS=1 python tools/benchmark_dab_optimization.py
-```
+[拓扑扩展审查记录](docs/TOPOLOGY_EXPANSION_REVIEW.md)记载了此分支功能的既有软件验证：
 
-Re-training the optional 3C90 model requires the separately sourced reference
-data; original user PDFs/XLS and third-party datasets are not bundled. Ordinary
-application inference does not require scikit-learn. See [sources and reproduction (Chinese)](docs/engineering-expansion.md#复现和参考来源).
+- 独立公式、数值积分、KCL/KVL、周期性、电荷与能量平衡，以及越界拒绝检查。
+- 实际 CLI/桌面入口、器件编辑后重算、保存重开、当前报告，以及原 T01/T22 的兼容回归。
+- 在 Windows 11、Python 3.12.2、PySide6 6.11.2、原生 Windows Qt 平台下，相关回归集合 **647 passed、1 deselected**；另有 125%/150% 窄窗口检查。记录中也保留了 offscreen 字体差异与旧基线复现结果。
 
-### Installed CLI entry points
+这是已记录的**相关拓扑扩展回归**，不是本次中文文档修改后重新运行的全仓测试，也不是新安装包、所有平台或硬件资格验证。Linux `QT_QPA_PLATFORM=offscreen` 检查不能替代 Windows 原生界面证据；同样，原生 GUI 检查不等于安装包验证。
+
+| 证据类型 | 能说明什么 | 不能推出什么 |
+| --- | --- | --- |
+| 数值与软件回归 | 在给定模型域和误差容限内可复现 | 电路已实测、完整效率或安全性已验证 |
+| 仿真器执行/模型对比 | 相应软件链已运行并可比较 | 厂商器件非线性模型或实物一致性 |
+| 主机 C99 编译/运行 | 指定控制系数及软件执行语义的对照 | MCU 外设、ISR 时序或板级 PWM/ADC 驱动已验证 |
+| 台架与示波器数据 | 需要独立原始测量和测试条件 | 没有测量时保持未知，不能用软件 PASS 替代 |
+
+本分支的新增计算使用公开资料，不要求用户提供示波器波形，也不声称新增硬件实测。缺失损耗、热/EMI、保护和真实换流证据仍应按未知处理。软件验证不会扩大模型的声明工作域。
+
+原有大型工具箱的各阶段测试、已知缺项和版本绑定结果分别见[功率级验证](docs/PSD_VALIDATION_REPORT.md)、[控制扩展验证](docs/CONTROL_FANOUT_VALIDATION.md)和[工程验证策略](docs/ENGINEERING_VALIDATION.md)。旧版本测试数字不能自动标注为当前源码的全量结果。
+
+## 工程原则、数据与项目文件
+
+1. **共享计算内核。** GUI、CLI 和已有 API 消费相同计算结果，避免波形、应力与报告各用一套方程。
+2. **保留精确 H(z)。** 离散控制器使用实际 `b/a` 系数；后级不悄悄重新拟合 PI/PID 或再次离散化。
+3. **模型域明确。** FHA、HB、开关时域、实测 FRA、频域小信号和 ngspice 回答的问题不同。
+4. **来源与未知项可追踪。** 器件、材料、控制器、输入和结果有对应身份；改动后必须重新计算。
+
+FRA 导入需要明确选择测量含义：被控对象响应或包含原控制器的完整环路。完整环路先去嵌入原控制器，原始复数测量点仍是交越频率与稳定性指标的依据，拟合模型不覆盖原始测量。磁件目录中的几何、可用性、材料公式和来源冲突也保持分开，不把参考记录当作已验证选型。
+
+参见[项目来源契约](docs/PROJECT_PROVENANCE.md)、[工程数据策略](docs/ENGINEERING_DATA.md)、[参考设计与证据矩阵](reference_designs/README.md)。原始第三方资料是否随仓库提供，以各模块说明为准；不得把不存在的数据或未测条件补写为已知值。
+
+## 目录导航
 
 ```text
-llc-design
-pfc-design
-pfc-control-lab
-vienna-control-lab
-power-control-tools
-power-control-codegen
-power-design-gui
-power-stage-design
-power-design-web
-power-design-mcp
+power_stage_design/    功率级、波形、原理图、模拟环路、工具箱、项目与报告
+dab_design/            DAB TPS、约束优化、采样电压控制及 GUI
+llc_design/            LLC、磁件、器件、控制、GUI 与报告
+pfc_design/            TTPL、Vienna、两电平 dq、PLL 与应力/损耗
+power_control_tools/   通用控制器、滤波器与 FRA
+power_codegen/         可移植 C99 控制代码
+power_sim/             数字执行语义及 LLC/PFC SPICE 接口
+power_agent/           确定性 Agent 包装与 MCP 服务
+backend/、webapp/      共享 API 与 Web 前端
+examples/              可复算输入与代码示例
+engineering_data/      跨工作区工程数据目录
+reference_designs/     可追踪工程案例与证据矩阵
+docs/                  模型、架构、来源、验证与部署说明
 ```
 
----
+现有 LLC/PFC/控制/FRA 界面与帮助支持中、英、日、韩；功率级新表单以简体中文及稳定的英文拓扑标识为主，未宣称完整多语言覆盖。`Bode`、`H(z)`、`C99`、`Kp`、`PM`、`GM` 等工程标识保留原名。
 
-## 9. Agent / MCP principle
+## 作者、反馈与许可证
 
-The Agent layer follows one rule:
+原作者：**杨帅（Yang Shuai）**。原项目 GitHub：[yangshuai2022-star/power-design-toolkit](https://github.com/yangshuai2022-star/power-design-toolkit)；邮箱 `maileyang@qq.com`；微信 `maileyang`；技术公众号“开关电源仿真与实用设计”。本仓库是 [2331701435 的公开 fork](https://github.com/2331701435/power-design-toolkit)，当前分支的拓扑扩展与说明在此维护。
 
-> **LLM for requirement interpretation and orchestration; deterministic kernels for engineering computation.**
+反馈问题时请提供分支/提交、工作区与拓扑、可复算输入、预期与实际结果，以及相关导出或截图。不要提交公司资料或其他无权公开的数据。
 
-Initial MCP tools expose LLC defaults/analysis, toolkit capabilities and engineering-data provenance. Agent results explicitly retain their software-model scope and keep `verified_for_hardware=false` unless separate evidence proves otherwise.
-
-```text
-ChatGPT / Claude / Codex / MCP host
-               |
-               v
-        Power Design MCP
-               |
-               v
-      deterministic kernels
-        /       |       \
-      LLC      PFC    Control/FRA
-```
-
----
-
-## 10. Web/API edition
-
-The browser UI does not duplicate engineering equations. FastAPI calls the same Python kernels used by desktop/CLI paths.
-
-Current LLC endpoints include:
-
-```text
-GET  /api/health
-GET  /api/llc/defaults
-POST /api/llc/analyze
-GET  /api/llc/cores
-POST /api/llc/optimize
-POST /api/llc/report
-POST /api/llc/report.xlsx
-GET  /docs
-```
-
-Control API routes are mounted from `backend.api.control` into the same application.
-
-See [Web deployment](docs/WEB_DEPLOYMENT.md).
-
----
-
-## 11. CI and release gates
-
-Two CI layers are especially important:
-
-- **build-release** — regression suite, package/version contract, real packaged-app `--self-test`, release artifacts;
-- **ngspice-smoke** — installs real `ngspice` + `libngspice` and exercises switching integration rather than mocking the simulator.
-
-The ngspice smoke suite now covers both LLC and TTPL integration paths. The packaged-app self-test constructs Qt workspaces offscreen and validates bundled data provenance. A release no longer passes merely because a PyInstaller directory exists.
-
-### How releases are published
-
-The supported publish path is **version bump on `main` → CI creates `vX.Y.Z` → packaging → GitHub Release**. Do not hand-tag a mismatched version.
-
-Full checklist and recovery steps: **[docs/RELEASE.md](docs/RELEASE.md)**.
-
-A reproducible real launcher screenshot can be generated with:
-
-```bash
-python scripts/capture_readme_screenshot.py docs/assets/power-design-toolkit-overview.png --language en
-```
-
-CI also produces the same screenshot as an artifact; the README should only embed a real captured UI image, never a mock.
-
----
-
-## 12. Repository layout
-
-```text
-power_stage_design/    Periodic power stages, schematics, analog loops, toolbox, projects/reports
-dab_design/            DAB TPS, constrained optimization, sampled voltage control and GUI
-llc_design/            LLC engineering, magnetics catalog/validation, control, GUI, reports
-pfc_design/            TTPL/Vienna/two-level dq, PLLs, stress/loss, control and GUI
-power_control_tools/   Generic controller/filter/FRA engine
-power_codegen/         Portable C99 float32_t control-code generation
-power_sim/             Backend-neutral digital runtime + LLC/PFC SPICE integration
-power_agent/           Deterministic Agent wrappers + MCP v2 server
-backend/               Shared backend/control API services
-webapp/                FastAPI application + browser front end
-reference_designs/     Traceable cases + evidence matrices
-engineering_data/      Cross-workspace data catalog
-schemas/               Shared project/provenance schemas
-release_validation/    Version-controlled numerical regression baselines
-tools/                 Reproducible catalog, magnetic/AI and control benchmarks
-docs/                  Maintained engineering documentation and benchmark evidence
-.github/workflows/      CI, release and real-ngspice validation
-```
-
----
-
-## 13. Documentation
-
-Start here instead of reading historical version notes:
-
-- [Documentation index](docs/README.md)
-- [Power Stage Designer feature matrix](docs/PSD_FEATURE_MATRIX.md)
-- [Power Stage Designer validation report](docs/PSD_VALIDATION_REPORT.md)
-- [Power Stage Designer development status](docs/PSD_DEVELOPMENT_STATUS.md)
-- [Magnetics, DAB, PLL and three-phase expansion](docs/engineering-expansion.md)
-- [DAB / two-level dq conventions](docs/DAB_TPS_AND_THREE_PHASE_DQ.md)
-- [Multi-harmonic quasi-PR and magnetic modeling](docs/MULTI_PR_AND_MAGNETICS.md)
-- [Digital control architecture](docs/DIGITAL_CONTROL_ARCHITECTURE.md)
-- [Smart Control evidence, common operating points and saved sessions (Chinese)](docs/smart_control_common_corners.md)
-- [LLC model hierarchy and boundaries](docs/LLC_MODELING.md)
-- [PFC Engineering Workspace](docs/PFC_ENGINEERING_WORKSPACE.md)
-- [PFC Exact H(z) handoff](docs/PFC_EXACT_HZ_HANDOFF.md)
-- [FRA Loop Designer engineering contract](docs/FRA_LOOP_DESIGNER.md)
-- [ngspice closed-loop architecture](docs/NGSPICE_CLOSED_LOOP.md)
-- [Engineering validation policy](docs/ENGINEERING_VALIDATION.md)
-- [Project provenance](docs/PROJECT_PROVENANCE.md)
-- [Engineering data policy](docs/ENGINEERING_DATA.md)
-- [Agent / MCP](DC/power_design_codex_mcp.md)
-- [Web deployment](docs/WEB_DEPLOYMENT.md)
-- [Release process](docs/RELEASE.md)
-- [Changelog](CHANGELOG.md)
-
-The application also contains an offline **Help / F1** system in the workspaces, including implementation notes, model boundaries and known limitations.
-
----
-
-## 14. Language support
-
-The existing LLC/PFC/control/FRA desktop UI/help supports:
-
-- English
-- Simplified Chinese
-- Japanese
-- Korean
-
-The new Power Stage Designer forms currently use primarily Simplified Chinese with stable English topology/tool identifiers; complete translation coverage is not yet claimed.
-
-Engineering identifiers such as `Bode`, `H(z)`, `C99`, `Kp`, `PM`, `GM`, `FRA` and component/model names intentionally remain stable across languages.
-
----
-
-## 15. Contact
-
-**Author: 杨帅 (Yang Shuai)**
-
-Power Electronics · Digital Power · Embedded Control · Control Algorithms
-
-- GitHub: `yangshuai2022-star`
-- Email: `maileyang@qq.com`
-- WeChat: `maileyang`
-- Technical blog / WeChat official account: **Switching Power Supply Simulation & Practical Design** (Chinese account name: 开关电源仿真与实用设计)
-
-![WeChat official account QR](llc_design/data/wechat_official_account.jpg)
-
-For bug reports, include the toolkit version, topology/workspace, input parameters, expected result, actual result and relevant screenshot/export whenever possible.
-
----
-
-## 16. License
-
-GNU GPL v3.0 — see [LICENSE](LICENSE).
+项目采用 **GNU GPL v3.0（GPL-3.0-only）**。完整许可原文见 [LICENSE](LICENSE)；原英文 README 见 [README.en.md](README.en.md)。本次中文说明不改动许可原文或第三方版权声明。
