@@ -74,7 +74,7 @@ jobs:
         shell: pwsh
         run: |
           python -m pip install --upgrade pip
-          python -m pip install "pyinstaller>=6,<7" setuptools wheel
+          python -m pip install "pyinstaller>=6,<7" "pywin32==312" setuptools wheel
           python -m pip install -e ".[gui,dev,web,agent]"
           python -m pip check
           python -m pip freeze --all | Out-File -FilePath build/fork-windows/dependencies.txt -Encoding utf8
@@ -100,7 +100,9 @@ jobs:
         run: |
           python - <<'PY'
           import platform, shutil, subprocess, sys
-          import PySide6
+          import PySide6, pythoncom
+          from win32com.shell import shell
+          assert shell.IID_IShellLink and pythoncom.IID_IPersistFile
           from PySide6.QtWidgets import QApplication
           assert sys.platform == "win32" and platform.machine().lower() == "amd64"
           assert sys.version_info[:2] == (3, 11) and PySide6.__version__ == "6.11.2"
@@ -207,6 +209,14 @@ jobs:
         if: matrix.lane == 'bundle'
         shell: pwsh
         run: python packaging/prepare_windows_alpha2.py
+      - name: Save portable build for installer diagnostics if setup verification fails
+        if: failure() && matrix.lane == 'bundle' && hashFiles('build/fork-windows/with-notices/*.zip') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: installer-diagnostics-${{ github.sha }}
+          path: build/fork-windows/with-notices/*
+          if-no-files-found: warn
+          retention-days: 3
       - name: Upload only the verified Windows preview files
         if: matrix.lane == 'bundle'
         uses: actions/upload-artifact@v4

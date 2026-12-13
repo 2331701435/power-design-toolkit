@@ -97,13 +97,21 @@ def registration():
 
 
 def verify_link(link: Path, exe: Path):
+    # IShellLinkW preserves Chinese names. The shell may return an 8.3 alias,
+    # so compare the target file itself, not the display spelling of its path.
+    import pythoncom
+    from win32com.shell import shell
+
     require(link.is_file(), "Missing shortcut: " + link.name)
-    code = ("$ErrorActionPreference='Stop'\n"
-            "$link=(New-Object -ComObject WScript.Shell).CreateShortcut($env:PDT_TEST_LINK)\n"
-            "if ($link.TargetPath -ne $env:PDT_TEST_EXE) {throw 'Shortcut target changed'}")
-    subprocess.run(["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", code],
-                   env=dict(os.environ, PDT_TEST_LINK=str(link), PDT_TEST_EXE=str(exe)),
-                   timeout=30, check=True)
+    shortcut = pythoncom.CoCreateInstance(shell.CLSID_ShellLink, None, pythoncom.CLSCTX_INPROC_SERVER,
+                                          shell.IID_IShellLink)
+    shortcut.QueryInterface(pythoncom.IID_IPersistFile).Load(str(link))
+    target, _ = shortcut.GetPath(0)
+    actual = Path(os.path.expandvars(target))
+    require(actual.is_absolute() and actual.is_file() and actual.samefile(exe),
+            f"Wrong shortcut target {link!s}: {target!r}, expected {str(exe)!r}")
+    require(not shortcut.GetArguments(), "Unexpected shortcut arguments: " + link.name)
+    print(f"Verified shortcut {link!s} -> {actual!s}", flush=True)
 
 
 def exercise_setup(setup, workspace, manifest, identity):
