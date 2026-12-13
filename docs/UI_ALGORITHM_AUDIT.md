@@ -1,8 +1,8 @@
 # UI and algorithm audit — October 2026
 
 This audit covers desktop result integrity, DAB local modeling, LLC result
-rendering and author attribution. All numerical evidence below is software
-evidence; no new hardware measurements were performed.
+rendering and desktop layout. The numerical checks use software models.
+No new hardware measurements were performed.
 
 ## Confirmed faults and fixes
 
@@ -36,16 +36,17 @@ still requires its parameters and traceback.
   failure. Vienna-only fields are hidden for two-level PFC.
 - Failed magnetic imports/predictions clear old export state. Prediction input
   changes invalidate predictions without invalidating independent measurements.
-- All five workspaces show compact author/contact details in the existing
-  upper-right toolbar row: **杨帅 / Yang Shuai**, clickable email and copyable
-  WeChat ID. There is no separate contact row or banner. The launcher opens
-  maximized and presents all six entries in a three-column, two-row grid without
-  scrolling. Chinese and English layouts were checked at 1280 × 720: every entry
-  and its button remained visible, with no overlapping cards. Chinese, English,
-  Japanese and Korean help/about pages, README and generated report attribution
-  use the same author name.
+- The launcher opens maximized. The six workspace cards fit in a three-column,
+  two-row grid. Chinese and English layouts were checked at 1280 × 720.
+  Every entry and button remained visible, with no overlapping cards.
 
-![Compact toolbar contacts](assets/author-contact-bar.png)
+### Windows topology edition update
+
+The alpha.2 launcher, workspaces, help pages and exported reports omit
+personal contact details. See [copyright information](../COPYRIGHT.md)
+for the project credits.
+
+![Chinese launcher on a 1280 × 720 Qt screen](assets/power-stage-launcher-720p.png)
 
 ## Numerical checks and boundaries
 
