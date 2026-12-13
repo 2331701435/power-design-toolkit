@@ -143,8 +143,11 @@ def test_external_save_before_worker_delivery_is_never_clobbered(
     window.set_inputs(PRESETS["T01"])
     current = window.result
     window._start_project_save(path)
-    # A second writer creates or replaces a *valid* project while the UI thread
-    # has not yet processed the background result. No timing-dependent sleep.
+    # Wait for the reader to close its Windows file handle without dispatching
+    # the queued Qt result. A second writer can now replace the target exactly
+    # between validation and commit, even on a filesystem with mandatory locks.
+    assert window._pool.waitForDone(10_000)
+    assert window._jobs
     save_project(PRESETS["T02"], path)
     newer = path.read_bytes()
     settle(app, window)
