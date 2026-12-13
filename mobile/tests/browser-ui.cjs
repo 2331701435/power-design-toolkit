@@ -38,7 +38,7 @@ const identity=()=>({source:JSON.parse(fs.readFileSync(path.join(root,'runtime-m
   await require('./ui-editing-cases.cjs')(page,checks);
   await require('./ui-storage-cases.cjs')(page,checks);
   assert.deepEqual(identity(),testedArtifact,'Build assets changed during test');
-  assert.equal(external.length,0,external.join('\n'));assert.deepEqual(errors,[]);fs.writeFileSync(path.join(evidence,'browser-ui.json'),JSON.stringify({browser:browser.version(),testedArtifact,checks,externalRequests:external,pageErrors:errors,downloadFailures,downloadEvidence:'Payloads captured at Blob creation. This headless environment cancels even a minimal standalone download; OS file delivery is not verified by this test.'},null,2));console.log(JSON.stringify({status:'passed',checks:checks.length,external:external.length}));
+  assert.equal(external.length,0,external.join('\n'));assert.deepEqual(errors,[]);fs.writeFileSync(path.join(evidence,'browser-ui.json'),JSON.stringify({browser:browser.version(),testedArtifact,checks,externalRequests:external,pageErrors:errors,downloadFailures,downloadEvidence:'Export payloads are captured at Blob creation; downloadFailures records each browser download outcome. Native Android system file delivery is not verified by this test.'},null,2));console.log(JSON.stringify({status:'passed',checks:checks.length,external:external.length}));
  }catch(e){await page.screenshot({path:path.join(evidence,'ui-failure.png'),fullPage:true}).catch(()=>{});fs.writeFileSync(path.join(evidence,'ui-failure.txt'),String(e)+'\n'+await page.locator('body').innerText());throw e;}
  finally{await browser.close();await new Promise(resolve=>server.close(resolve));}
 })().catch(e=>{console.error(e);process.exitCode=1;});

@@ -31,12 +31,12 @@ Android SDK 许可位于 SDK 的 `licenses/`，JDK 许可位于 JDK 目录，应
 cd mobile
 npm ci
 npm run build
-npx cap sync android
+CAP_TELEMETRY_DISABLED=1 npx cap sync android
 cd android
-./gradlew --no-daemon assembleDebug
+./gradlew --no-daemon :app:assembleDebug
 ```
 
-Windows 使用 `gradlew.bat`，并按实际安装位置设置 `JAVA_HOME`、`ANDROID_HOME`；Node/Python 命令需在 PATH 中。SDK 可以在 Android Studio 安装，或使用官方 command-line tools 安装 `platform-tools`、`platforms;android-37.0`、`build-tools;36.0.0`（APK 核验可另装 `build-tools;37.0.0`）。在受代理管理的环境中，Gradle 和 Java 下载器可能需显式设置本机代理和受信任证书，不要把这些机器专用参数提交到工程。
+以上同步命令关闭 Capacitor 开发工具遥测。Windows PowerShell 先执行 `$env:CAP_TELEMETRY_DISABLED="1"`，再执行 `npx cap sync android`。Windows 使用 `gradlew.bat :app:assembleDebug`，并按实际安装位置设置 `JAVA_HOME`、`ANDROID_HOME`；Node/Python 命令需在 PATH 中。SDK 可以在 Android Studio 安装，或使用官方 command-line tools 安装 `platform-tools`、`platforms;android-37.0`、`build-tools;36.0.0`（APK 核验可另装 `build-tools;37.0.0`）。在受代理管理的环境中，Gradle 和 Java 下载器可能需显式设置本机代理和受信任证书，不要把这些机器专用参数提交到工程。
 
 生成文件：`mobile/android/app/build/outputs/apk/debug/app-debug.apk`。这是开发调试签名的测试安装包，不是商店发布包。第一次安装需允许系统安装该来源的 APK；后续同一签名可以覆盖安装。不同电脑的默认调试密钥可能不同，若需连续覆盖安装，应安全保留对应调试密钥。
 
