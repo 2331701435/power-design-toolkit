@@ -1,6 +1,6 @@
 {
   "name": "power-design-toolkit-mobile",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "type": "module",
   "license": "GPL-3.0-only",
@@ -14,7 +14,8 @@
     "preview": "vite preview --host 127.0.0.1",
     "test:runtime": "node scripts/test-runtime.mjs",
     "sync": "cap sync",
-    "test:coverage": "node scripts/test-runtime-bounded.mjs"
+    "test:coverage": "node scripts/test-runtime-bounded.mjs",
+    "test:unit": "node --test tests/*.test.mjs"
   },
   "dependencies": {
     "@capacitor/core": "9.0.0",

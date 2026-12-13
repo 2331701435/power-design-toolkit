@@ -3,13 +3,14 @@ import { Filesystem, Directory } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
 import { moduleForRequest, isPowerStageInput } from './project-context.js';
 import { schematicImageSource } from './schematic.js';
+import { createRuntimeController } from './runtime-controller.js';
+import { readProjects, writeProjects, listRecoveryBackups, quarantineAndReset, assertImportEnvelope } from './project-store.js';
 
 const $ = (id) => document.getElementById(id);
 const clone = (value) => JSON.parse(JSON.stringify(value));
 const escapeHTML = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
-const STORAGE_KEY = 'power-design-mobile-projects-v1';
 const NUMERIC_TRANSPORT_KEY = '_mobile_numeric_types';
-const state = { worker: null, pending: new Map(), sequence: 0, generation: 0, ready: false, busy: false, catalog: null, module: null, request: null, response: null, completedRequest: null, editor: 'form', projectId: null, schema: null };
+const state = { generation: 0, ready: false, busy: false, catalog: null, module: null, request: null, response: null, completedRequest: null, editor: 'form', projectId: null, schema: null };
 const palette = ['#176f67', '#c17f29', '#587ab1', '#a65772', '#6c7a41', '#8c66a6'];
 let toastTimer;
 let licenseEntries = null;
@@ -28,81 +29,90 @@ function setRuntimeStatus(kind, message) {
   $('runtime-status').lastElementChild.textContent = message;
 }
 
-function call(action, payload = {}) {
-  if (!state.worker) return Promise.reject(new Error('离线核心尚未启动。'));
-  const id = ++state.sequence;
-  return new Promise((resolve, reject) => {
-    state.pending.set(id, { resolve, reject });
-    state.worker.postMessage({ id, action, payload });
-  });
+let runtimeAttempt = 0;
+const runtime = createRuntimeController({
+  createWorker: () => new Worker(new URL('worker.js', document.baseURI), { type: 'module' }),
+  onProgress: (message) => {
+    $('boot-message').textContent = message;
+    if (state.busy) $('run-progress').textContent = message;
+  },
+  onFailure: showRuntimeFailure,
+});
+
+function call(action, payload = {}) { return runtime.call(action, payload); }
+
+function clearRuntimeBusy() {
+  if (state.busy) state.generation++;
+  state.ready = false;
+  state.busy = false;
+  $('run-calculation').disabled = false;
+  $('cancel-calculation').classList.add('hidden');
 }
 
 function terminateWorker(reason) {
-  state.worker?.terminate();
-  state.worker = null;
-  state.ready = false;
-  for (const pending of state.pending.values()) pending.reject(new Error(reason));
-  state.pending.clear();
+  clearRuntimeBusy();
+  $('run-progress').textContent = reason;
+  runtime.stop(reason);
+}
+
+function showRuntimeFailure(error) {
+  clearRuntimeBusy();
+  setRuntimeStatus('failed', '核心未就绪');
+  const panel = $('boot-panel');
+  // Recovery must also be visible while the user is editing a project or file.
+  if (panel.parentElement.id === 'tools-view') $('tools-view').before(panel);
+  panel.classList.remove('hidden');
+  panel.classList.add('error');
+  panel.querySelector('.spinner')?.classList.add('hidden');
+  $('boot-title').textContent = '离线核心未能继续运行';
+  $('boot-message').textContent = `${error.message} 当前输入和已保存项目保留，可重新加载核心后再计算。`;
+  $('run-progress').textContent = '离线核心未就绪，请使用上方“重新加载”恢复。';
+  if (!$('retry-runtime')) {
+    const button = document.createElement('button');
+    button.id = 'retry-runtime';
+    button.className = 'button secondary';
+    button.textContent = '重新加载';
+    button.addEventListener('click', startRuntime);
+    $('boot-message').after(button);
+  }
 }
 
 async function startRuntime() {
-  if (state.worker) terminateWorker('离线核心正在重新启动。');
-  $('boot-panel').classList.remove('hidden', 'error');
-  $('boot-panel').querySelector('.spinner')?.classList.remove('hidden');
+  const attempt = ++runtimeAttempt;
+  clearRuntimeBusy();
+  $('retry-runtime')?.remove();
+  const panel = $('boot-panel');
+  if (panel.parentElement.id === 'tools-view') $('tools-view').before(panel);
+  panel.classList.remove('hidden', 'error');
+  panel.querySelector('.spinner')?.classList.remove('hidden');
   $('boot-title').textContent = '正在启动离线计算核心';
   $('boot-message').textContent = '运行环境与依赖均来自安装包。';
   setRuntimeStatus('', '正在加载核心');
-  const worker = new Worker(new URL('worker.js', document.baseURI), { type: 'module' });
-  state.worker = worker;
-  worker.onmessage = ({ data }) => {
-    if (data.type === 'progress') {
-      $('boot-message').textContent = data.message;
-      if (state.busy) $('run-progress').textContent = data.message;
-      return;
-    }
-    const pending = state.pending.get(data.id);
-    if (!pending) return;
-    state.pending.delete(data.id);
-    if (data.ok) pending.resolve(data);
-    else {
-      const error = new Error(data.error?.message || '计算未完成，请检查输入。');
-      error.detail = data;
-      pending.reject(error);
-    }
-  };
-  worker.onerror = (event) => {
-    const message = event.message || '当前系统的 WebView 未能加载离线运行环境。';
-    for (const pending of state.pending.values()) pending.reject(new Error(message));
-    state.pending.clear();
-    state.ready = false;
-    setRuntimeStatus('failed', '核心未就绪');
-  };
   try {
-    await call('init');
-    state.catalog = (await call('catalog')).result;
+    const catalog = await runtime.start();
+    if (attempt !== runtimeAttempt) return;
+    state.catalog = catalog;
     state.ready = true;
     setRuntimeStatus('ready', '本机离线运行');
-    $('boot-panel').classList.add('hidden');
+    panel.classList.add('hidden');
     renderCatalog();
     renderCapabilities();
+    // Rebuilding the catalog must not replace unsaved CLI arguments or the
+    // selected example. JSON/form drafts and project identity stay untouched.
+    const draft = state.module && { command: $('cli-command').value, args: $('cli-args').value, example: $('example-select').value };
     renderCliCommands();
-    if (state.module) renderExamples();
+    if (draft) {
+      if ([...$('cli-command').options].some((option) => option.value === draft.command)) $('cli-command').value = draft.command;
+      $('cli-args').value = draft.args;
+      updateCliHints();
+      renderExamples();
+      if ([...$('example-select').options].some((option) => option.value === draft.example)) $('example-select').value = draft.example;
+    }
     if (location.hash === '#files') await refreshFiles();
   } catch (error) {
-    if (state.worker !== worker) return;
-    setRuntimeStatus('failed', '核心未就绪');
-    $('boot-panel').classList.add('error');
-    $('boot-panel').querySelector('.spinner')?.classList.add('hidden');
-    $('boot-title').textContent = '离线核心启动失败';
-    $('boot-message').textContent = `${error.message} 请确认使用受支持的系统版本，再重新打开应用。`;
-    if (!$('retry-runtime')) {
-      const button = document.createElement('button');
-      button.id = 'retry-runtime';
-      button.className = 'button secondary';
-      button.textContent = '重新加载';
-      button.addEventListener('click', () => { button.remove(); startRuntime(); });
-      $('boot-message').after(button);
-    }
+    if (attempt !== runtimeAttempt) return;
+    runtime.stop(error);
+    showRuntimeFailure(error);
   }
 }
 
@@ -477,7 +487,7 @@ function showInputError(message) { $('input-error').textContent = message; $('in
 
 async function runCalculation() {
   if (state.busy) return;
-  if (!state.ready) { showInputError('离线核心尚未就绪，请返回工具箱查看加载状态。'); return; }
+  if (!state.ready) { showInputError('离线核心尚未就绪，请使用上方“重新加载”恢复。'); return; }
   let request;
   try { request = currentRequest(); adoptRequestModule(request); } catch (error) { showInputError(error.message); return; }
   state.request = clone(request); syncRequestEditor(); renderForm();
@@ -636,12 +646,8 @@ function renderTree(value, depth=0) {
   nested.forEach(([key,item])=>{ const details=document.createElement('details'); details.open=depth<1 && nested.length<5; const summary=document.createElement('summary'); summary.textContent=`${key}${Array.isArray(item)?` (${item.length})`:''}`; details.append(summary); if(depth<5 && (!Array.isArray(item)||item.length<100)) details.append(renderTree(item,depth+1)); else {const pre=document.createElement('pre');pre.className='stdout';pre.textContent=JSON.stringify(item,null,2);details.append(pre);} root.append(details); }); return root;
 }
 
-function savedProjects() {
-  try { const data=JSON.parse(localStorage.getItem(STORAGE_KEY)||'[]'); return Array.isArray(data)?data:[]; }
-  catch { toast('本机项目列表无法读取。请从导出的 JSON 备份恢复。'); return []; }
-}
+function savedProjects() { return readProjects(); }
 
-function writeProjects(projects) { localStorage.setItem(STORAGE_KEY,JSON.stringify(projects)); }
 function projectDocument(name,request,id=state.projectId) {
   const module=moduleForRequest(state.catalog,request,state.module?.id);
   if(!module)throw new Error('无法识别此请求的工具模块，未保存项目。');
@@ -651,12 +657,12 @@ function projectDocument(name,request,id=state.projectId) {
 }
 
 function openSaveDialog() {
-  try { const request=currentRequest(); adoptRequestModule(request); state.request=clone(request); syncRequestEditor(); renderForm(); }
-  catch(error){showInputError(error.message);return;}
-  const existing=savedProjects().find((item)=>item.id===state.projectId);
-  $('project-name').value=existing?.name||`${state.module.title} ${new Date().toLocaleDateString('zh-CN')}`;
-  $('save-dialog').showModal();
-  $('project-name').focus();
+  try {
+    const request=currentRequest(); adoptRequestModule(request); state.request=clone(request); syncRequestEditor(); renderForm();
+    const existing=savedProjects().find((item)=>item.id===state.projectId);
+    $('project-name').value=existing?.name||`${state.module.title} ${new Date().toLocaleDateString('zh-CN')}`;
+    $('save-dialog').showModal(); $('project-name').focus();
+  } catch(error) { toast(error.message); }
 }
 
 function saveProject(event) {
@@ -670,25 +676,62 @@ function saveProject(event) {
   }catch(error){toast(`保存失败：${error.message}`);}
 }
 
+function recoveryButton(label, action) {
+  const button=document.createElement('button');button.type='button';button.className='button secondary';button.textContent=label;
+  button.addEventListener('click',()=>Promise.resolve().then(action).catch((error)=>toast(error.message)));return button;
+}
+
+function renderRecoveryBackups(root) {
+  let backups;
+  try { backups=listRecoveryBackups(); } catch { return; }
+  for (const [index,backup] of backups.entries()) {
+    const card=document.createElement('article');card.className='project-card recovery-backup';
+    const info=document.createElement('div');info.className='card-info';
+    const title=document.createElement('h3');title.textContent='已隔离的原始项目数据';
+    const note=document.createElement('p');note.textContent=backup.created_at?new Date(backup.created_at).toLocaleString('zh-CN'):'恢复备份';
+    info.append(title,note);card.append(info,recoveryButton('导出恢复备份',()=>exportData(`project-recovery-${index+1}.json`,backup.raw,'application/json')));root.append(card);
+  }
+}
+
+function renderStorageError(root,error) {
+  const notice=document.createElement('section');notice.className='project-card storage-error';notice.setAttribute('role','alert');
+  const info=document.createElement('div');info.className='card-info';
+  const title=document.createElement('h3');title.textContent='本机项目需要恢复';
+  const message=document.createElement('p');message.textContent=error.message;info.append(title,message);notice.append(info);
+  if(typeof error.raw==='string') {
+    const actions=document.createElement('div');actions.className='card-actions';
+    actions.append(recoveryButton('导出原始项目数据',()=>exportData('project-recovery-original.json',error.raw,'application/json')));
+    actions.append(recoveryButton('备份并重建列表',()=>{
+      if(!window.confirm('将先在本机隔离保留原始项目数据，再建立空项目列表。原始数据仍可在项目页导出。继续吗？'))return;
+      quarantineAndReset(error.raw);state.projectId=null;renderProjects();toast('已保留恢复备份并重建列表；请导出备份妥善保存。');
+    }));notice.append(actions);
+  }
+  root.append(notice);renderRecoveryBackups(root);
+}
+
 function renderProjects() {
-  const root=$('project-list');root.replaceChildren();const projects=savedProjects();
-  if(!projects.length){root.innerHTML='<div class="empty-state"><div class="empty-wave" aria-hidden="true">▤</div><h3>还没有本机项目</h3><p>在计算工作区保存设计，或导入已有项目 JSON。</p></div>';return;}
+  const root=$('project-list');root.replaceChildren();let projects;
+  try { projects=savedProjects(); } catch(error) { renderStorageError(root,error);return; }
+  renderRecoveryBackups(root);
+  if(!projects.length){const empty=document.createElement('div');empty.className='empty-state';empty.innerHTML='<div class="empty-wave" aria-hidden="true">▤</div><h3>还没有本机项目</h3><p>在计算工作区保存设计，或导入已有项目 JSON。</p>';root.append(empty);return;}
   projects.forEach((project)=>{
     const card=document.createElement('article');card.className='project-card';
     const info=document.createElement('div');info.className='card-info';info.innerHTML=`<h3>${escapeHTML(project.name)}</h3><p>${escapeHTML(project.module)} · ${escapeHTML(new Date(project.saved_at).toLocaleString('zh-CN'))}</p>`;card.append(info);
     const actions=document.createElement('div');actions.className='card-actions';
-    [['打开',async()=>{if(!state.ready){toast('请等待计算核心就绪。');return;}const module=state.catalog.modules.find((item)=>item.id===project.module);if(!module){toast('当前版本没有此项目的模块入口。');return;}await openModule(module,project.request,project.id);await runCalculation();}],['导出',()=>exportData(`${safeFilename(project.name)}.json`,JSON.stringify(project,null,2),'application/json')],['删除',()=>{if(window.confirm(`删除本机项目“${project.name}”？导出的文件不会受影响。`)){writeProjects(savedProjects().filter((item)=>item.id!==project.id));renderProjects();}}]].forEach(([label,handler])=>{const button=document.createElement('button');button.className='button secondary';button.textContent=label;button.addEventListener('click',()=>Promise.resolve(handler()).catch((error)=>toast(error.message)));actions.append(button);});card.append(actions);root.append(card);
+    [['打开',async()=>{if(!state.ready){toast('请等待计算核心就绪。');return;}const module=state.catalog.modules.find((item)=>item.id===project.module);if(!module){toast('当前版本没有此项目的模块入口。');return;}await openModule(module,project.request,project.id);await runCalculation();}],['导出',()=>exportData(`${safeFilename(project.name)}.json`,JSON.stringify(project,null,2),'application/json')],['删除',()=>{if(window.confirm(`删除本机项目“${project.name}”？导出的文件不会受影响。`)){writeProjects(savedProjects().filter((item)=>item.id!==project.id));renderProjects();}}]].forEach(([label,handler])=>{const button=document.createElement('button');button.className='button secondary';button.textContent=label;button.addEventListener('click',()=>Promise.resolve().then(handler).catch((error)=>toast(error.message)));actions.append(button);});card.append(actions);root.append(card);
   });
 }
 
 async function importProject(file) {
   if(!file)return;if(!state.ready)throw new Error('请等待计算核心就绪后导入。');
+  savedProjects(); // Refuse imports while the existing list cannot be read safely.
   const text=await file.text();
+  const data=JSON.parse(text);assertImportEnvelope(data);
   // Let Python parse the untouched JSON before JavaScript erases 100000.0 vs
   // 100000. Identity metadata travels with the request but is not a form field.
   const prepared=(await call('project.prepare',{text})).result;
   if(!prepared||typeof prepared.action!=='string')throw new Error('项目准备结果缺少有效计算动作。');
-  const data=JSON.parse(text);let project;
+  let project;
   if(data.schema==='power-design-toolkit/mobile-project'&&data.schema_version===1&&data.request?.action){
     const module=moduleForRequest(state.catalog,prepared,data.module);if(!module)throw new Error('此项目请求没有已注册的手机工具入口。');
     project={...data,request:prepared,module:module.id,id:crypto.randomUUID(),name:data.name||file.name,saved_at:new Date().toISOString()};

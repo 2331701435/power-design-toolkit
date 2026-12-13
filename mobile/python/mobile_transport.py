@@ -106,9 +106,18 @@ def project_request_from_text(text):
     if document.get('schema') == 'power-design-toolkit/power-stage-project':
         return {'action': 'powerstage.calculate', 'project': annotate_numbers(document)}
     if document.get('schema') == 'power-design-toolkit/mobile-project':
-        if not isinstance(document.get('request'), dict):
+        # An identified project envelope must never fall back to a bare request:
+        # a future format may contain action/inputs fields with new semantics.
+        if type(document.get('schema_version')) is not int or document['schema_version'] != 1:
+            raise ValueError('Unsupported mobile project version; expected integer schema_version 1')
+        request = document.get('request')
+        if not isinstance(request, dict):
             raise ValueError('Mobile project request is missing')
-        return annotate_numbers(document['request'])
+        if not isinstance(request.get('action'), str) or not request['action'].strip():
+            raise ValueError('Mobile project request action must be a non-empty string')
+        return annotate_numbers(request)
+    if 'schema' in document:
+        raise ValueError('Unknown project schema; refusing to reinterpret it as a bare request')
     if isinstance(document.get('action'), str):
         return annotate_numbers(document)
     if isinstance(document.get('inputs'), dict) and document['inputs'].get('topology'):

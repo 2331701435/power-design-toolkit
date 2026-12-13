@@ -62,3 +62,77 @@ def test_removed_optional_record_and_new_fraction_are_preserved():
 def test_raw_import_retains_strict_json_rejection(text):
     with pytest.raises(ValueError):
         project_request_from_text(text)
+
+
+@pytest.mark.parametrize('version', [None, 0, 2, -1, True, False, '1', 1.0])
+def test_mobile_envelope_version_rejected_before_ambiguous_fallback(version, tmp_path, monkeypatch):
+    import mobile_bridge as bridge
+    monkeypatch.setenv('MOBILE_FS_ROOT', str(tmp_path / 'mobilefs'))
+    document = {
+        'schema': 'power-design-toolkit/mobile-project', 'schema_version': version,
+        'request': {'action': 'catalog'}, 'action': 'catalog',
+        'inputs': {'topology': 'T01'}, 'topology': 'T01',
+    }
+    result = bridge.dispatch({'action': 'project.prepare', 'text': json.dumps(document)})
+    assert not result['ok'], result
+    assert result['error']['type'] == 'ValueError'
+    assert 'Unsupported mobile project version' in result['error']['message']
+
+
+def test_mobile_envelope_requires_explicit_version():
+    with pytest.raises(ValueError, match='Unsupported mobile project version'):
+        project_request_from_text(json.dumps({
+            'schema': 'power-design-toolkit/mobile-project',
+            'request': {'action': 'catalog'}, 'action': 'catalog',
+        }))
+
+
+@pytest.mark.parametrize('schema', ['power-design-toolkit/mobile-project-v2', '', None, 1, {}, []])
+def test_unknown_explicit_schema_cannot_fall_back_to_a_bare_request(schema):
+    with pytest.raises(ValueError, match='Unknown project schema'):
+        project_request_from_text(json.dumps({
+            'schema': schema, 'schema_version': 1, 'action': 'catalog',
+            'inputs': {'topology': 'T01'}, 'topology': 'T01',
+        }))
+
+
+@pytest.mark.parametrize('stored_request', [None, [], {}, {'action': None}, {'action': 1}, {'action': ''}, {'action': '  '}])
+def test_mobile_envelope_requires_an_actionable_request(stored_request):
+    with pytest.raises(ValueError, match='Mobile project request'):
+        project_request_from_text(json.dumps({
+            'schema': 'power-design-toolkit/mobile-project', 'schema_version': 1,
+            'request': stored_request,
+        }))
+
+
+def test_v1_mobile_project_reimport_preserves_numeric_transport_and_t01_identity(tmp_path, monkeypatch):
+    import mobile_bridge as bridge
+    monkeypatch.setenv('MOBILE_FS_ROOT', str(tmp_path / 'mobilefs'))
+    path = REPO / 'examples/power_stage_design/buck-loop.json'
+    inputs, _ = read_project(path)
+    prepared = javascript_roundtrip(project_request_from_text(path.read_text()))
+    # A real JavaScript export stores the numeric annotations on the request.
+    assert KEY in prepared['project']
+    envelope = javascript_roundtrip({
+        'schema': 'power-design-toolkit/mobile-project', 'schema_version': 1,
+        'id': 'existing-v1', 'name': '旧 Buck 项目', 'module': 'powerstage',
+        'saved_at': '2026-12-03T04:00:00.000Z', 'request': prepared,
+    })
+    response = bridge.dispatch({'action': 'project.prepare', 'text': json.dumps(envelope)})
+    assert response['ok'], response
+    restored = restore_numbers(javascript_roundtrip(response['result']))
+    assert type(restored['project']['inputs']['fsw_hz']) is float
+    assert DesignInputs(**restored['project']['inputs']).design_id == inputs.design_id == '3999e680cbe7f7dc5c19'
+    calculated = bridge.dispatch(javascript_roundtrip(response['result']))
+    assert calculated['ok'], calculated
+    assert calculated['result']['summary']['design_id'] == inputs.design_id
+    assert calculated['result']['summary']['duty'] == pytest.approx(5 / 12)
+
+
+@pytest.mark.parametrize('document, expected', [
+    ({'action': 'catalog'}, {'action': 'catalog'}),
+    ({'topology': 'T01', 'vin_v': 12}, {'action': 'powerstage.calculate', 'inputs': {'topology': 'T01', 'vin_v': 12}}),
+    ({'inputs': {'topology': 'T01'}}, {'action': 'powerstage.calculate', 'project': {'inputs': {'topology': 'T01'}}}),
+])
+def test_legacy_schema_less_import_formats_keep_their_routing(document, expected):
+    assert project_request_from_text(json.dumps(document)) == expected
