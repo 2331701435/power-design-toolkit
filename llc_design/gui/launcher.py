@@ -12,7 +12,6 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QPushButton,
-    QToolBar,
     QVBoxLayout,
 )
 
@@ -21,7 +20,6 @@ from llc_design import __version__
 from llc_design.core.spec import LLCDesignSpec
 from llc_design.gui import theme
 from llc_design.gui.closed_loop_install import install_closed_loop_verification
-from llc_design.gui.contact import add_toolbar_contacts
 from llc_design.gui.device_library_install import install_device_library
 from llc_design.gui.help import show_help
 from llc_design.gui.main_window import LLCMainWindow
@@ -221,15 +219,11 @@ class WorkspaceSelectionDialog(QDialog):
         cancel.setObjectName("launcher_exit_button")
         cancel.clicked.connect(self.reject)
         help_button = QPushButton(t("使用说明 / 帮助 (F1)"))
+        help_button.setObjectName("launcher_help_button")
         help_button.setToolTip(t("工作区选择与使用说明"))
         help_button.clicked.connect(lambda: show_help(self, "selector"))
         footer = QHBoxLayout()
-        contacts = QToolBar(self)
-        contacts.setObjectName("launcher_contact_toolbar")
-        contacts.setStyleSheet("QToolBar { border: 0; background: transparent; }")
-        contacts.setMovable(False)
-        add_toolbar_contacts(contacts)
-        footer.addWidget(contacts, 1)
+        footer.addStretch(1)
         for button in (help_button, cancel):
             button.setStyleSheet("font-size:13px; padding:6px 14px; border-radius:6px;")
         footer.addWidget(help_button)

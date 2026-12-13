@@ -50,7 +50,7 @@ exclude = ["*.output*", "*.__pycache__*"]
 "llc_design" = ["examples/*.json"]
 "engineering_data" = ["*.json"]
 "pfc_design.data" = ["*.json"]
-"llc_design.data" = ["*.json", "*.jpg"]
+"llc_design.data" = ["*.json"]
 "webapp" = ["static/*"]
 
 [tool.pytest.ini_options]

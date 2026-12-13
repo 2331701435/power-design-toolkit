@@ -116,11 +116,22 @@ def test_stage_modal_cancels_old_click_and_fresh_click_exports_current(
 ):
     window, warnings = desktop
     path = tmp_path / {"save": "project.json", "report": "report.html", "csv": "waveforms.csv"}[action]
-    historical = b"previous user artifact\n"
-    path.write_bytes(historical)
+    if action == "save":
+        # An actual previous design is eligible for overwrite. Corrupt and
+        # unrecognized files must remain protected even after a fresh click.
+        from power_stage_design.gui import PRESETS
+        from power_stage_design.project import save_project
+
+        save_project(PRESETS["T22"], path)
+        historical = path.read_bytes()
+    else:
+        historical = b"previous user artifact\n"
+        path.write_bytes(historical)
     _choose(monkeypatch, path, lambda: _edit_stage(window, change))
     _stage_export(app, window, action)
     assert path.read_bytes() == historical
+    if action == "save":
+        assert not path.with_name(path.name + ".backups").exists()
     assert not warnings
     window.show()
     if window.result is None:
@@ -130,6 +141,9 @@ def test_stage_modal_cancels_old_click_and_fresh_click_exports_current(
     _choose(monkeypatch, path)
     _stage_export(app, window, action)
     _assert_stage_artifact(path, action, current)
+    if action == "save":
+        (backup,) = path.with_name(path.name + ".backups").glob("*.json")
+        assert backup.read_bytes() == historical
     assert not warnings
 
 

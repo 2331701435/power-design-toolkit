@@ -50,18 +50,19 @@ CATALOGUE: dict[str, str] = {
     "运行当前 PFC 分析": "Run current PFC analysis",
     "重新计算": "Recompute",
     "导出单文件 C99": "Export single-file C99",
+    "回传 LLC 并验证": "Return to LLC and verify",
+    "导出 PWL 数据": "Export PWL data",
+    "打开本次扫频的 FRA 工作区": "Open current sweep in FRA",
+    "用扫频时的控制器运行闭环": "Run closed loop with sweep controller",
+    "运行 PWL 扫频并打开 FRA": "Run PWL sweep and open FRA",
+    "采用当前 LLC 设计的标称母线": "Use nominal bus voltage from current LLC design",
     "导入 FRA": "Import FRA",
     "导出 C99": "Export C99",
     "PFC 工作区就绪": "PFC workspace ready",
     "就绪": "Ready",
     "专注模式：已隐藏全局参数与运行日志": "Focus mode: global parameters and run log hidden",
     # ----------------------------------------------------------------- updater
-    "点击发送邮件：maileyang@qq.com\n": "Click to send an e-mail: maileyang@qq.com\n",
-    "有不懂的地方、或结果与实测不符，欢迎直接发邮件讨论（帮助 F1 → 联系方式与支持）": "If anything is unclear, or a result disagrees with measurement, feel free to e-mail me (Help F1 → Contact & Support)",
-    "作者：杨帅": "Author: Yang Shuai",
-    "微信: maileyang": "WeChat: maileyang",
-    "微信号: maileyang\n": "WeChat ID: maileyang\n",
-    "公众号 / 技术博客: 开关电源仿真与实用设计（帮助 F1 → 联系方式与支持 内有二维码）": "Official account / blog: 开关电源仿真与实用设计 (QR code under Help F1 → Contact & Support)",
+    "本工作区使用说明、实现说明与模型边界（F1）": "Workspace instructions, implementation notes and model limits (F1)",
     "(该版本未附带发布说明)": "(this release has no notes attached)",
     "发现新版本": "New version available",
     "打开下载页": "Open download page",
@@ -82,7 +83,6 @@ CATALOGUE: dict[str, str] = {
     "页面与参数说明": "Page and parameter reference",
     "模型边界与已知限制": "Model boundary and known limits",
     "快捷键与操作": "Shortcuts and operation",
-    "联系方式与支持": "Contact and support",
     "实现说明 — FHA / HB / TD 三种模型怎么算的": "Implementation — how FHA / HB / TD are computed",
     "实现说明 — 数字环与延时怎么建模的": "Implementation — how the digital loop and delays are modelled",
     "实现说明 — 采样链与延迟拆分（最容易出错的地方）": "Implementation — sampling chain and delay split (the easiest place to get wrong)",
@@ -111,48 +111,17 @@ F8            LLC: show/hide the run log
 F9            LLC: focus mode (hides parameters and run log)
 Ctrl+R        LLC: run the analysis for the current page
 Toolbar       Top of each workspace: switch workspace, run/recompute, export,
-              help, contact, update check
-""",
-    "helpbody.common.contact": """Author    Yang Shuai (杨帅)
-E-mail    maileyang@qq.com
-WeChat    maileyang
-Official account / blog  开关电源仿真与实用设计 (scan the QR code below)
-
-If something is unclear, if you are unsure about a trade-off, or if a result
-disagrees with measurement or theory, please just e-mail me. Engineering
-questions usually need the actual topology, operating point and waveforms to
-answer, so a discussion is often faster than reading documentation — and I do
-want to know where these tools get stuck on real projects.
-
-When you write, it helps to include:
-
-  1. workspace and version (Help -> About, or the version next to
-     "Check for updates" in the toolbar)
-  2. the key input parameters (a screenshot of the parameter panel is fine)
-  3. the symptom: expected result vs actual result, ideally with a screenshot
-     or the exported CSV/JSON
-  4. for measurement-related questions (especially FRA): how you measured,
-     where you injected, and whether the data already contains the current
-     controller
-
-Many "this looks wrong" cases are actually documented model boundaries rather
-than defects — for example FHA far from resonance, sampled Ms/Mt falling between
-sweep points, or a Complete Loop record without the real C_old. Each workspace's
-"Model boundary and known limits" section covers these.
+              help
 """,
     "helpbody.common.about": """Power Design Toolkit V{version}
-Author: Yang Shuai (杨帅)
-E-mail    maileyang@qq.com
-WeChat    maileyang
-Official account / blog  开关电源仿真与实用设计
 
 LLC / PFC / Vienna design, digital control tools and FRA loop design.
-License: GNU GPL v3.
+License: GNU GPL v3. See COPYRIGHT.md and LICENSE for details.
 
 This is an engineering design aid. Every result rests on the models and
 assumptions written down in each workspace's "Model boundary and known limits";
 anything sent to hardware must still go through your project's measurement
-verification. Questions are welcome by e-mail.
+verification.
 """,
     "helpbody.selector.workspaces": """LLC Design          Resonant tank design, multi-fidelity electrical analysis,
                     magnetics and losses, SR, interleaving, waveforms,
@@ -182,20 +151,15 @@ FRA Loop Designer   Controller tuning from measured frequency response
 """,
     "helpbody.selector.what_help_contains": """Every workspace's help contains: quick start, page and parameter reference,
 **implementation notes** (how the algorithms and coefficient conventions
-actually work), model boundary and known limits, shortcuts, and contact
-information.
+actually work), model boundary and known limits, shortcuts, and licensing information.
 
 If a step is unclear, or a result disagrees with measurement or theory, read the
 implementation notes first and then check the model boundary to confirm whether
 the conclusion is even inside what the model can claim.
 """,
-    "helpbody.selector.general_tips": """* Every workspace toolbar has 帮助 (F1), contact information and an update
-  check on the right.
-* The update check runs once silently after start-up and only prompts when a
-  newer release exists; a version can be dismissed and remembered.
-* "Workspace" returns to the selector at any time; switching workspaces does not
-  lose the state of the other windows.
-* Engineering questions are welcome by e-mail (see "Contact and support").
+    "helpbody.selector.general_tips": """* Press F1 for instructions, calculation methods and model limits.
+* Select Workspace to return to the launcher. Other workspaces retain their current designs.
+* Before comparing results, check the input units, topology and operating mode.
 """,
     "helpbody.fra.ts_semantics": """Plant TS           The data is already the plant, without the controller:
                    L_new = G_plant * C_new

@@ -126,8 +126,19 @@ def _exercise_topologies(directory: Path, identity: dict) -> dict:
             window.calculate()
             settle()
             require(editor.last_assessment["known_conduction_loss_w"] != assessment["known_conduction_loss_w"], "device change did not recalculate")
-            window.open_from(target)
-            settle()
+            previous = target.read_bytes()
+            window.save_to(target)
+            saved = list(target.with_name(target.name + ".backups").glob("*.json"))
+            require(len(saved) == 1 and saved[0].read_bytes() == previous,
+                    "overwrite did not preserve an exact backup")
+            updated = target.read_bytes()
+            require(updated != previous and window.backup_action.isEnabled(), "backup action unavailable")
+            from unittest.mock import patch
+            from PySide6.QtWidgets import QFileDialog
+            with patch.object(QFileDialog, "getOpenFileName", return_value=(str(saved[0]), "JSON")):
+                window.backup_action.trigger()
+                settle()
+            require(target.read_bytes() == updated, "opening a backup overwrote the current project")
             require(window.result is not result and window.result.to_dict() == snapshot, "project reopen did not reproduce stage")
             require(editor.record() == records, "independent device records changed on reopen")
             window.report_to(report_path)
@@ -152,7 +163,7 @@ def _exercise_topologies(directory: Path, identity: dict) -> dict:
                 "known_conduction_loss_w": assessment["known_conduction_loss_w"], "total_loss_w": None,
                 "example_sha256": expected_source, "all_branch_curves_equal": True,
                 "independent_numerics": True, "device_edit_invalidates": True,
-                "device_edit_recalculates": True, "project_roundtrip": True,
+                "device_edit_recalculates": True, "project_roundtrip": True, "backup_roundtrip": True,
                 "report_consistency": True, "unsupported_dead_time_rejected": True,
             }
         # Reopen a genuine old project after all three new topology families.
@@ -202,7 +213,7 @@ def main() -> int:
         return 0
     from PySide6.QtWidgets import QApplication
     app = QApplication.instance() or QApplication(sys.argv)
-    app.setApplicationDisplayName("Power Design Toolkit · Fork topology alpha.1")
+    app.setApplicationDisplayName("Power Design Toolkit · 拓扑扩展版 alpha.2")
     app.setProperty("forkReleaseTag", identity["release_tag"])
     app.setProperty("forkSourceCommit", identity["source_commit"])
     return upstream_launcher.main()

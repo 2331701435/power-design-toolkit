@@ -7,6 +7,11 @@ on:
     paths:
       - .github/workflows/fork-windows-preview.yml
       - packaging/fork_windows_launcher.py
+      - packaging/*windows*.py
+      - packaging/windows_topology.iss
+      - COPYRIGHT.md
+      - THIRD_PARTY_NOTICES.md
+      - README.md
       - packaging/verify_fork_windows.py
       - packaging/launcher.py
       - packaging/verify_bundle.py
@@ -41,12 +46,16 @@ env:
   PYTHONDONTWRITEBYTECODE: "1"
   QT_QPA_PLATFORM: windows
   MPLBACKEND: Agg
-  FORK_RELEASE_TAG: desktop-v9.9.0-topology-alpha.1
+  FORK_RELEASE_TAG: desktop-v9.9.0-topology-alpha.2
 
 jobs:
   windows:
     if: github.repository == '2331701435/power-design-toolkit' && github.ref == 'refs/heads/feat/topology-expansion'
-    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        lane: [core, layout, packaging, bundle]
+    runs-on: windows-2025
     timeout-minutes: 90
     steps:
       - name: Checkout the exact feature commit
@@ -100,14 +109,13 @@ jobs:
           assert compiler, "native C99 qualification must not skip"
           subprocess.run([compiler, "--version"], check=True)
           PY
-      - name: Run native release and fork regression gates
+      - name: Run Windows regression suite (core)
+        if: matrix.lane == 'core'
         shell: bash
         env:
           LLC_LAYOUT_EVIDENCE_DIR: ${{ github.workspace }}/build/fork-windows/layout
           PSD_EXPANSION_EVIDENCE_DIR: ${{ github.workspace }}/build/fork-windows/topology-layout
         run: |
-          # Stop on the first failure so a later native Qt abort cannot hide its traceback.
-          # A successful run still executes the complete unchanged gate list.
           python -m pytest -x -vv -ra --capture=tee-sys --tb=long -o addopts= -p no:cacheprovider \
             --junitxml=build/fork-windows/windows-regression.xml \
             power_stage_design/tests/test_synchronous_buck_stage.py \
@@ -131,28 +139,51 @@ jobs:
             power_control_tools/tests/test_fra_tuning_map_gui.py::test_exported_scan_has_exact_csv_bytes_and_consumes_without_blank_rows \
             power_stage_design/tests/test_independent_validation.py \
             power_stage_design/tests/test_psfb_magnetizing_sizing.py \
-            power_stage_design/tests/test_packaging_contract.py \
-            llc_design/tests/test_integrated_magnetics_gui.py \
             llc_design/tests/test_windows_offscreen_fonts.py \
-            llc_design/tests/test_llc_desktop_layout.py \
-            llc_design/tests/test_llc_layout_metrics.py \
-            llc_design/tests/test_launcher_visibility.py \
             llc_design/tests/test_td_passive_consumers.py \
-            llc_design/tests/test_two_stage_desktop.py \
             llc_design/tests/test_v3_dynamics_control.py \
             llc_design/tests/test_worker_submission.py \
             llc_design/tests/test_worker_producer_lifetime.py \
             llc_design/tests/test_schematic_rendering.py \
-            power_stage_design/tests/test_schematic_references.py \
             llc_design/tests/test_control_diagram_routes.py \
             power_control_tools/tests/test_type_compensator_schematic.py \
             power_stage_design/tests/test_pending_input_actions.py \
             power_stage_design/tests/test_advanced_edit_identity.py \
-            power_stage_design/tests/test_llc_external_controller_contract.py
+            power_stage_design/tests/test_llc_external_controller_contract.py \
+            power_stage_design/tests/test_desktop_project_recovery.py \
+            power_stage_design/tests/test_modal_export_ownership.py
+      - name: Run Windows regression suite (layout)
+        if: matrix.lane == 'layout'
+        shell: bash
+        env:
+          LLC_LAYOUT_EVIDENCE_DIR: ${{ github.workspace }}/build/fork-windows/layout
+          PSD_EXPANSION_EVIDENCE_DIR: ${{ github.workspace }}/build/fork-windows/topology-layout
+        run: |
+          python -m pytest -x -vv -ra --capture=tee-sys --tb=long -o addopts= -p no:cacheprovider \
+            --junitxml=build/fork-windows/windows-regression.xml \
+            llc_design/tests/test_integrated_magnetics_gui.py \
+            llc_design/tests/test_llc_desktop_layout.py \
+            llc_design/tests/test_llc_layout_metrics.py \
+            llc_design/tests/test_launcher_visibility.py \
+            llc_design/tests/test_two_stage_desktop.py \
+            power_stage_design/tests/test_schematic_references.py \
+            llc_design/tests/test_help.py \
+            llc_design/tests/test_i18n.py
+      - name: Run Windows regression suite (packaging)
+        if: matrix.lane == 'packaging'
+        shell: bash
+        env:
+          LLC_LAYOUT_EVIDENCE_DIR: ${{ github.workspace }}/build/fork-windows/layout
+          PSD_EXPANSION_EVIDENCE_DIR: ${{ github.workspace }}/build/fork-windows/topology-layout
+        run: |
+          python -m pytest -x -vv -ra --capture=tee-sys --tb=long -o addopts= -p no:cacheprovider \
+            --junitxml=build/fork-windows/windows-regression.xml \
+            power_stage_design/tests/test_packaging_contract.py
       - name: Require unchanged source after qualification
         shell: pwsh
         run: python packaging/verify_fork_windows.py check-source
       - name: Build the actual Windows x64 executable
+        if: matrix.lane == 'bundle'
         shell: bash
         run: |
           python -m PyInstaller --noconfirm --clean --windowed \
@@ -165,12 +196,19 @@ jobs:
             --collect-submodules dab_design --collect-submodules power_stage_design \
             packaging/fork_windows_launcher.py
       - name: Run complete frozen self-test and native fork GUI self-test
+        if: matrix.lane == 'bundle'
         shell: pwsh
         run: python packaging/verify_fork_windows.py verify dist/PowerDesignToolkit-Fork/PowerDesignToolkit-Fork.exe
       - name: Package and verify ZIP CRC resources executable and hashes
+        if: matrix.lane == 'bundle'
         shell: pwsh
         run: python packaging/verify_fork_windows.py package dist/PowerDesignToolkit-Fork
+      - name: Verify notices and install, launch and uninstall the Windows preview
+        if: matrix.lane == 'bundle'
+        shell: pwsh
+        run: python packaging/prepare_windows_alpha2.py
       - name: Upload only the verified Windows preview files
+        if: matrix.lane == 'bundle'
         uses: actions/upload-artifact@v4
         with:
           name: fork-windows-x64-${{ github.sha }}
@@ -178,7 +216,7 @@ jobs:
           if-no-files-found: error
           retention-days: 30
       - name: Preserve qualification logs and layout evidence
-        if: always()
+        if: always() && matrix.lane == 'bundle'
         uses: actions/upload-artifact@v4
         with:
           name: fork-windows-evidence-${{ github.sha }}
@@ -190,4 +228,17 @@ jobs:
             build/fork-windows/layout
             build/fork-windows/topology-layout
           if-no-files-found: warn
+          retention-days: 30
+
+      - name: Preserve test reports for each Windows suite
+        if: always() && matrix.lane != 'bundle'
+        uses: actions/upload-artifact@v4
+        with:
+          name: fork-windows-tests-${{ matrix.lane }}-${{ github.sha }}
+          path: |
+            build/fork-windows/windows-regression.xml
+            build/fork-windows/dependencies.txt
+            build/fork-windows/layout
+            build/fork-windows/topology-layout
+          if-no-files-found: error
           retention-days: 30

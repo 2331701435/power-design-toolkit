@@ -20,19 +20,21 @@ SCHEMA = "power-design-toolkit/power-stage-project"
 SCHEMA_VERSION = 1
 
 
-def write_json(document: dict, path: str | Path) -> Path:
+def write_json(document: dict, path: str | Path, *, before_replace=None) -> Path:
     """Atomic replace, as used by the existing LLC project/session writers."""
-    text = json.dumps(document, ensure_ascii=False, indent=2, allow_nan=False)
+    text = json.dumps(document, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
     if len(text.encode("utf-8")) > MAX_FILE_BYTES:
         raise ValueError("Project exceeds the existing session size limit")
     output = Path(path)
     output.parent.mkdir(parents=True, exist_ok=True)
     temporary = None
     try:
-        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=output.parent,
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", newline="\n", dir=output.parent,
                                          prefix=f".{output.name}.", suffix=".tmp", delete=False) as stream:
             temporary = Path(stream.name)
-            stream.write(text + "\n")
+            stream.write(text)
+        if before_replace is not None:
+            before_replace()
         temporary.replace(output)
     finally:
         if temporary is not None:

@@ -20,7 +20,7 @@ REPOSITORY = "2331701435/power-design-toolkit"
 REF = "refs/heads/feat/topology-expansion"
 EXE_NAME = "PowerDesignToolkit-Fork.exe"
 APP_DIRECTORY = "PowerDesignToolkit-Fork"
-ARCHIVE_NAME = "PowerDesignToolkit-Fork-Windows-x64-topology-alpha.1.zip"
+ARCHIVE_NAME = "PowerDesignToolkit-Fork-Windows-x64-topology-alpha.2.zip"
 EXAMPLES = ("synchronous-buck-datasheet.json", "four-switch-buck.json", "four-switch-boost.json",
             "four-switch-unity.json", "active-clamp-flyback.json", "buck-loop.json")
 
@@ -37,7 +37,8 @@ def resource_sources(root: Path) -> dict[str, Path]:
         "T22_SYNCHRONOUS_BUCK.md", "T23_FOUR_SWITCH_BUCK_BOOST.md", "T24_ACTIVE_CLAMP_FLYBACK.md",
         "FORK_WINDOWS_RELEASE.md")})
     values["fork_docs/README.md"] = root / "README.md"
-    values["fork_docs/LICENSE"] = root / "LICENSE"
+    for name in ("LICENSE", "COPYRIGHT.md", "THIRD_PARTY_NOTICES.md"):
+        values["fork_docs/" + name] = root / name
     return values
 
 
@@ -76,7 +77,7 @@ def prepare(root: Path, output: Path, tag: str) -> dict:
         "target_platform": "win32", "target_architecture": "AMD64",
         "actions_run_id": os.environ.get("GITHUB_RUN_ID"), "actions_run_attempt": os.environ.get("GITHUB_RUN_ATTEMPT"),
         "resource_sha256": {name: sha256(source) for name, source in sources.items()},
-        "distribution": "Unsigned fork alpha; extract-and-run desktop ZIP, not an MSI/EXE installer.",
+        "distribution": "Unsigned Windows x64 preview with per-user Setup and portable ZIP.",
         "upstream_release": False, "hardware_verified": False, "automatic_upstream_updates": False}
     validate_identity(identity, commit=commit, tree=tree, version=version, tag=tag)
     output.mkdir(parents=True, exist_ok=True)
@@ -123,7 +124,7 @@ def validate_topology_proof(proof: dict, identity: dict, *, qt_platform: str) ->
         if case.get("example_sha256") != identity["resource_sha256"]["fork_examples/power_stage_design/" + name]:
             raise RuntimeError("frozen example is not source-bound")
         for key in ("all_branch_curves_equal", "independent_numerics", "device_edit_invalidates",
-                    "device_edit_recalculates", "project_roundtrip", "report_consistency", "unsupported_dead_time_rejected"):
+                    "device_edit_recalculates", "project_roundtrip", "backup_roundtrip", "report_consistency", "unsupported_dead_time_rejected"):
             if case.get(key) is not True:
                 raise RuntimeError("frozen topology proof lacks real workflow checks: " + key)
         if not re.fullmatch(r"[0-9a-f]{20}", case.get("design_id", "")):
@@ -194,6 +195,12 @@ def validate_archive(archive: Path, identity: dict, proof: dict) -> dict:
             member = APP_DIRECTORY + "/_internal/" + name
             if member not in names or hashlib.sha256(bundle.read(names[member])).hexdigest() != digest:
                 raise RuntimeError("ZIP missing/wrong source resource: " + name)
+        if any(name.lower().endswith("/wechat_official_account.jpg") for name in names):
+            raise RuntimeError("Unexpected contact image in Windows distribution")
+        for name in ("COPYRIGHT.md", "THIRD_PARTY_NOTICES.md", "LICENSE"):
+            member = APP_DIRECTORY + "/" + name
+            if member not in names or hashlib.sha256(bundle.read(names[member])).hexdigest() != identity["resource_sha256"]["fork_docs/" + name]:
+                raise RuntimeError("Missing or changed Windows notice: " + name)
         for name in ("LICENSE", "README-WINDOWS-ZH.txt"):
             if APP_DIRECTORY + "/" + name not in names:
                 raise RuntimeError("ZIP distribution documentation is missing")
@@ -214,12 +221,13 @@ def package(application: Path, identity_path: Path, proof_path: Path, root: Path
     verify_bundle.validate_report(proof, expected_version=identity["base_app_version"], expected_platform="win32",
                                   expected_taxonomy_sha256=sha256(root / "engineering_data/brand_taxonomy.json"))
     shutil.copyfile(identity_path, application / "FORK_RELEASE.json")
-    shutil.copyfile(root / "LICENSE", application / "LICENSE")
+    for name in ("LICENSE", "COPYRIGHT.md", "THIRD_PARTY_NOTICES.md"):
+        shutil.copyfile(root / name, application / name)
     readme = ("Power Design Toolkit - 2331701435 fork Windows x64 预览版\n"
         + identity["release_tag"] + "\n基础应用版本: " + identity["base_app_version"]
         + "\n完整源码提交: " + identity["source_commit"]
-        + "\n\n将整个 ZIP 解压到可写目录，再双击 PowerDesignToolkit-Fork.exe。\n"
-          "这是免安装 ZIP，不是 MSI/EXE 安装器；不要只复制单个 exe。\n"
+        + "\n\n安装版从开始菜单启动。便携版完整解压后双击 PowerDesignToolkit-Fork.exe。\n"
+          "功率级项目覆盖前自动备份。可用“打开备份”选取项目旁 .backups 目录中的历史版本并重算。\n"
           "未签名。可能出现 Windows SmartScreen 提示；请先核对发布页 SHA256SUMS.txt。\n"
           "更新请手动访问 https://github.com/2331701435/power-design-toolkit/releases ，本包不会提供上游自动更新。\n"
           "新增 T22 同步 Buck、T23 四开关 Buck-Boost、T24 有源钳位反激均有模型边界；软件验证不是实测。\n"

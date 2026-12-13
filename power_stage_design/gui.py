@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import threading
 from dataclasses import asdict
+from pathlib import Path
 
 import numpy as np
 import pyqtgraph as pg
@@ -36,12 +37,12 @@ from PySide6.QtWidgets import (
 )
 from shiboken6 import isValid
 
-from llc_design.gui.contact import add_toolbar_contacts
 from llc_design.gui.workers import FunctionWorker
 from llc_design.models.devices import DeviceDatabase
 
 from .models import DesignInputs
-from .project import project_document, read_project, save_project, write_json
+from .desktop_save import DesktopSave, backup_directory
+from .project import project_document, read_project
 from .report import write_report, write_waveform_csv
 from .schematic import layout, schematic_size, svg_schematic
 from .suggestions import (
@@ -164,9 +165,12 @@ class PowerStageMainWindow(QMainWindow):
         toolbar.addAction("重算", self.calculate)
         self.save_action = toolbar.addAction("保存项目", self._save_dialog)
         toolbar.addAction("打开项目", self._open_dialog)
+        self._backup_location = ""
+        self.backup_action = toolbar.addAction("打开备份", self._backup_dialog)
+        self.backup_action.setToolTip("打开并重算历史版本，保留当前磁盘文件。备份在项目旁的 .backups 文件夹。")
+        self.save_action.setToolTip("覆盖保存时，先在项目旁的 .backups 文件夹中保留原文件。")
         self.report_action = toolbar.addAction("导出报告", self._report_dialog)
         self.csv_action = toolbar.addAction("导出波形 CSV", self._csv_dialog)
-        add_toolbar_contacts(toolbar)
         central=QWidget(); root=QVBoxLayout(central); self.setCentralWidget(central)
         self.status=QLabel("输入参数以开始计算"); self.status.setWordWrap(True); root.addWidget(self.status)
         splitter=QSplitter();root.addWidget(splitter,1)
@@ -1161,11 +1165,27 @@ class PowerStageMainWindow(QMainWindow):
     def save_to(self,path):
         if not self._prepare_current_result(include_loop=True):raise ValueError("当前没有有效结果，不能保存过期设计")
         device=self.device_combo.currentData() if self.result.topology_id not in {"T22","T23","T24"} else None
-        return save_project(self.result.inputs,path,loop_settings=self._loop_settings,selected_device=asdict(device) if device else None,corner_request=asdict(self._parse_corner_request()) if self._sweep_enabled else None,parameter_suggestion=self._applied_suggestion,loop_request=self._current_loop_request(),synchronous_buck_devices=self.synchronous_buck_devices(),switch_devices=self.switch_devices())
+        destination = DesktopSave.capture(path)
+        document = project_document(self.result.inputs,loop_settings=self._loop_settings,selected_device=asdict(device) if device else None,corner_request=asdict(self._parse_corner_request()) if self._sweep_enabled else None,parameter_suggestion=self._applied_suggestion,loop_request=self._current_loop_request(),synchronous_buck_devices=self.synchronous_buck_devices(),switch_devices=self.switch_devices())
+
+        self._commit_project(destination, document, destination.validate_original())
+        return destination.path
+
+    def _commit_project(self, destination, document, original):
+        backup = destination.commit(document, original)
+        self._backup_location = str(backup_directory(destination.path))
+        self.status.setText("项目已保存：" + str(destination.path) +
+                            ("\n上个版本已备份：" + str(backup) if backup else ""))
+
+    def _remember_project(self, path):
+        source = Path(path)
+        folder = source.parent if source.parent.name.endswith(".backups") else backup_directory(source)
+        self._backup_location = str(folder)
 
     def open_from(self,path):
         inputs,document=read_project(path)
         self._restore_project(inputs,document)
+        self._remember_project(path)
 
     def _restore_project(self,inputs,document):
         self._restore_corner_request_pending=False;self._sweep_enabled=False;self._sweep_request=None
@@ -1250,6 +1270,7 @@ class PowerStageMainWindow(QMainWindow):
 
     def _start_project_save(self,path):
         if not self._prepare_current_result(include_loop=True):raise ValueError("当前没有有效结果，不能保存过期设计")
+        destination = DesktopSave.capture(path)
         token=(self._generation,self._loop_generation,self._sweep_generation)
         inputs=self.result.inputs;settings=self._loop_settings
         suggestion=self._applied_suggestion
@@ -1264,8 +1285,9 @@ class PowerStageMainWindow(QMainWindow):
             try:
                 document=project_document(inputs,loop_settings=settings,selected_device=device,
                     corner_request=request,parameter_suggestion=suggestion,loop_request=loop_request,synchronous_buck_devices=synchronous_devices,switch_devices=multi_devices,cancelled=event.is_set)
-                return token,path,document,None
-            except (ValueError,OSError,InterruptedError) as exc:return token,path,None,str(exc)
+                original = destination.validate_original(cancelled=event.is_set)
+                return token,destination,document,original,None
+            except (ValueError,OSError,InterruptedError) as exc:return token,destination,None,None,str(exc)
         worker=FunctionWorker(compute);key=("save",id(worker));self._jobs[key]=worker
         worker.signals.result.connect(lambda payload:self._on_project_saved(payload) if self._job_current(key,worker) else None)
         worker.signals.error.connect(lambda message,token=token:self._project_save_error(token,message) if self._job_current(key,worker) else None)
@@ -1278,12 +1300,20 @@ class PowerStageMainWindow(QMainWindow):
             self.status.setText("项目未保存："+message.splitlines()[-1])
 
     def _on_project_saved(self,payload):
-        token,path,document,error=payload
+        token,destination,document,original,error=payload
         if self._closing or token!=(self._generation,self._loop_generation,self._sweep_generation):return
         if error:self.status.setText("项目未保存："+error);return
-        try:write_json(document,path)
+        try:self._commit_project(destination, document, original)
         except (ValueError,OSError) as exc:self.status.setText("项目未保存："+str(exc));return
-        self.status.setText("项目已保存："+str(path))
+
+    def _backup_dialog(self):
+        token = self._modal_revision()
+        if token is None:
+            return
+        path, _ = QFileDialog.getOpenFileName(self, "打开备份并重算（不会覆盖原项目）",
+                                               self._backup_location, "JSON (*.json)")
+        if path and token == self._modal_revision():
+            self._start_project_open(path)
 
     def _open_dialog(self):
         token=self._modal_revision()
@@ -1307,12 +1337,12 @@ class PowerStageMainWindow(QMainWindow):
             try:return token,read_project(path,cancelled=event.is_set),None
             except (ValueError,OSError,InterruptedError) as exc:return token,None,str(exc)
         worker=FunctionWorker(compute);key=("open",token);self._jobs[key]=worker
-        worker.signals.result.connect(lambda payload:self._on_project_opened(payload) if self._job_current(key,worker) else None);worker.signals.error.connect(self._background_error)
+        worker.signals.result.connect(lambda payload:self._on_project_opened(payload,path) if self._job_current(key,worker) else None);worker.signals.error.connect(self._background_error)
         worker.signals.finished.connect(lambda:self._release_job(key,event))
         self.status.setText("正在校验并重算项目；校验成功后替换当前设计。")
         worker.start(self._pool)
 
-    def _on_project_opened(self,payload):
+    def _on_project_opened(self,payload,path):
         token,value,error=payload
         if self._closing or token!=(self._generation,self._loop_generation,self._sweep_generation):return
         self._active_open_token=None
@@ -1321,6 +1351,7 @@ class PowerStageMainWindow(QMainWindow):
             self._resume_open_debounce();return
         self._open_debounce=(False,False)
         self._restore_project(*value)
+        self._remember_project(path)
 
     def _resume_open_debounce(self):
         stage,loop=self._open_debounce;self._open_debounce=(False,False)

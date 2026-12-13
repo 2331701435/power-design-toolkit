@@ -41,7 +41,6 @@ from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg
 from matplotlib.figure import Figure
 
 from llc_design.gui import theme
-from llc_design.gui.contact import add_toolbar_contacts
 from llc_design.user_messages import show_operation_issue
 from llc_design.i18n import t
 from llc_design.gui.help import install_help
@@ -154,7 +153,6 @@ class FRALoopDesignerWindow(QMainWindow):
         self._linked_plant_action.triggered.connect(lambda: self.linked_plant_return_requested.emit())
         self._linked_plant_action.setVisible(False)
         tb.addAction(self._linked_plant_action)
-        add_toolbar_contacts(tb)
         install_help(self, "fra")
         install_language_selector(self)
         install_language_selector(self)

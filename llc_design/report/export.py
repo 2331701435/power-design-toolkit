@@ -168,7 +168,7 @@ def write_markdown_report(analysis: SystemAnalysis, path: str | Path) -> Path:
     lines = [
         f"# LLC {'半桥' if spec.primary_topology.value == 'HALF_BRIDGE' else '全桥'} + 全桥同步整流 V2 磁性损耗计算书",
         "",
-        "> 版权说明：工具设计人 **杨帅** · 开关电源仿真与实用设计",
+        "> 工具版权说明见随附的 COPYRIGHT.md，许可条款见 LICENSE（GNU GPL v3）。",
         "",
         "> **磁性模型等级：高级工程模型。** 磁芯使用温度插值 iGSE 对实际重构 B(t) 积分；Litz 铜损按逐谐波、圆股精确集肤、层间 MMF、束内换位、端接和气隙边缘场分解。磁材系数和标准磁芯几何仍需在硬件定版前用准确厂家曲线与样件校准。",
         "",

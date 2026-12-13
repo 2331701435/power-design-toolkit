@@ -23,13 +23,13 @@ def identity():
     sources = gate.resource_sources(ROOT)
     return {"schema": 1, "repository": gate.REPOSITORY, "source_commit": "a"*40,
             "source_tree": "b"*40, "source_ref": gate.REF, "base_app_version": "9.9.0",
-            "release_tag": "desktop-v9.9.0-topology-alpha.1", "target_platform": "win32",
+            "release_tag": "desktop-v9.9.0-topology-alpha.2", "target_platform": "win32",
             "target_architecture": "AMD64", "resource_sha256": {n:gate.sha256(p) for n,p in sources.items()}}
 
 
 def check_identity(value):
     gate.validate_identity(value, commit="a"*40, tree="b"*40, version="9.9.0",
-                           tag="desktop-v9.9.0-topology-alpha.1")
+                           tag="desktop-v9.9.0-topology-alpha.2")
 
 
 def test_identity_pins_source_tree_version_and_separate_fork_tag():
@@ -64,6 +64,8 @@ def archive_fixture(tmp_path, *, changed=None, extra=None):
            prefix+'_internal/FORK_RELEASE.json':json.dumps(value).encode(),
            prefix+'_internal/engineering_data/brand_taxonomy.json':taxonomy,
            prefix+'LICENSE':b'license fixture',prefix+'README-WINDOWS-ZH.txt':b'readme fixture'}
+    for name in ('LICENSE','COPYRIGHT.md','THIRD_PARTY_NOTICES.md'):
+        files[prefix+name]=(ROOT/name).read_bytes()
     files.update({prefix+'_internal/'+name:path.read_bytes() for name,path in gate.resource_sources(ROOT).items()})
     if changed:
         files[prefix+changed]=b'changed bytes'
@@ -85,7 +87,7 @@ def test_archive_checks_crc_executable_resources_and_full_source_identity(tmp_pa
 
 @pytest.mark.parametrize('changed,reason', [(gate.EXE_NAME,'executable'),
     ('_internal/fork_examples/power_stage_design/four-switch-boost.json','resource'),
-    ('_internal/engineering_data/brand_taxonomy.json','taxonomy')])
+    ('COPYRIGHT.md','notice'), ('_internal/engineering_data/brand_taxonomy.json','taxonomy')])
 def test_archive_rejects_stale_exe_or_missing_source_resources(tmp_path,changed,reason):
     archive,value,proof=archive_fixture(tmp_path,changed=changed)
     with pytest.raises(RuntimeError,match=reason):gate.validate_archive(archive,value,proof)
@@ -161,7 +163,7 @@ def test_prepare_and_clean_source_gate_use_actual_git_objects(tmp_path,monkeypat
     commit=subprocess.check_output(['git','rev-parse','HEAD'],cwd=root,text=True).strip()
     for name,value in {'GITHUB_REPOSITORY':gate.REPOSITORY,'GITHUB_REF':gate.REF,'GITHUB_SHA':commit}.items():
         monkeypatch.setenv(name,value)
-    prepared=gate.prepare(root,tmp_path/'resources','desktop-v9.9.0-topology-alpha.1')
+    prepared=gate.prepare(root,tmp_path/'resources','desktop-v9.9.0-topology-alpha.2')
     assert prepared['source_commit']==commit
     assert gate.check_source(root,prepared)['source_clean'] is True
     target=root/'examples/power_stage_design/four-switch-boost.json'
@@ -169,4 +171,4 @@ def test_prepare_and_clean_source_gate_use_actual_git_objects(tmp_path,monkeypat
     with pytest.raises(RuntimeError,match='changed source'):
         gate.check_source(root,prepared)
     with pytest.raises(RuntimeError,match='uncommitted'):
-        gate.prepare(root,tmp_path/'resources2','desktop-v9.9.0-topology-alpha.1')
+        gate.prepare(root,tmp_path/'resources2','desktop-v9.9.0-topology-alpha.2')

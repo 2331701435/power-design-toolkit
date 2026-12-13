@@ -48,7 +48,7 @@ One toolkit connects power-stage design, magnetics, loss estimation, voltage/cur
 
 **Latest engineering additions:** [Detailed notes, limitations and reproduction (Chinese)](docs/engineering-expansion.md) · [Control validation](docs/benchmarks/control_validation.json) · [Independent magnetic-model test](docs/benchmarks/magnetic_ai.json) · [Optimization comparison](docs/benchmarks/dab_optimization.json) · [Regression scope (Chinese)](docs/benchmarks/regression.md)
 
-**Latest reliability audit:** Fixed stale controller exports, out-of-order PFC results, DAB Cp linearization/discrete-model consistency, and LLC three-phase waveform rendering. Each workspace shows **Author: 杨帅 / Yang Shuai**, email and WeChat in the existing upper-right toolbar row. The launcher puts **功率级设计 / Power Stage Designer** first, with direct Buck/Boost/Buck-Boost/full-bridge descriptions and all existing workspace entries retained. See [the earlier UI audit](docs/UI_ALGORITHM_AUDIT.md) and [current PSD/shared-consumer validation](docs/PSD_VALIDATION_REPORT.md).
+**Latest reliability audit:** Fixed stale controller exports, out-of-order PFC results, DAB Cp linearization/discrete-model consistency, and LLC three-phase waveform rendering. The launcher puts **功率级设计 / Power Stage Designer** first, with direct Buck/Boost/Buck-Boost/full-bridge descriptions and all existing workspace entries retained. See [the earlier UI audit](docs/UI_ALGORITHM_AUDIT.md) and [current PSD/shared-consumer validation](docs/PSD_VALIDATION_REPORT.md).
 
 The project is built around four rules:
 
@@ -848,18 +848,7 @@ Engineering identifiers such as `Bode`, `H(z)`, `C99`, `Kp`, `PM`, `GM`, `FRA` a
 
 ---
 
-## 15. Contact
-
-**Author: 杨帅 (Yang Shuai)**
-
-Power Electronics · Digital Power · Embedded Control · Control Algorithms
-
-- GitHub: `yangshuai2022-star`
-- Email: `maileyang@qq.com`
-- WeChat: `maileyang`
-- Technical blog / WeChat official account: **Switching Power Supply Simulation & Practical Design** (Chinese account name: 开关电源仿真与实用设计)
-
-![WeChat official account QR](llc_design/data/wechat_official_account.jpg)
+## 15. Feedback
 
 For bug reports, include the toolkit version, topology/workspace, input parameters, expected result, actual result and relevant screenshot/export whenever possible.
 
@@ -867,4 +856,4 @@ For bug reports, include the toolkit version, topology/workspace, input paramete
 
 ## 16. License
 
-GNU GPL v3.0 — see [LICENSE](LICENSE).
+GNU GPL v3.0 — see [LICENSE](LICENSE) and [COPYRIGHT.md](COPYRIGHT.md).

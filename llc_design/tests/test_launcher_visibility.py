@@ -113,13 +113,14 @@ def _exercise_desktop(width, height):
             visible(button, dialog)
             assert button.width() >= button.minimumSizeHint().width(), button.text()
             assert dialog.childAt(button.mapTo(dialog, button.rect().center())) is button
-        # The shared contact strip is a QWidget, in the same footer row as exit.
+        # Footer actions stay accessible at every tested desktop resolution.
         from PySide6.QtWidgets import QWidget
-        contacts = dialog.findChild(QWidget, "author_contact_strip")
-        contact_rect = visible(contacts, dialog)
+        assert dialog.findChild(QWidget, "author_contact_strip") is None
+        assert dialog.findChild(QWidget, "launcher_contact_toolbar") is None
+        help_rect = visible(dialog.findChild(QPushButton, "launcher_help_button"), dialog)
         exit_rect = visible(dialog.findChild(QPushButton, "launcher_exit_button"), dialog)
-        assert contact_rect.height() <= 35
-        assert abs(contact_rect.center().y() - exit_rect.center().y()) <= 3
+        assert help_rect.right() < exit_rect.left()
+        assert abs(help_rect.center().y() - exit_rect.center().y()) <= 3
         measurements["launcher_frame"] = list(dialog.frameGeometry().getRect())
         measurements["launcher_client"] = list(dialog.size().toTuple())
         measurements["launcher_minimum"] = list(dialog.minimumSize().toTuple())

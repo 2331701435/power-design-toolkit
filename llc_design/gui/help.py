@@ -10,7 +10,7 @@ This module provides one shared help implementation:
 
 * ``HelpTopic`` content per workspace: quick start, page/parameter reference,
   **implementation notes**, model boundary and known limits, shortcuts and
-  contact information;
+  version information;
 * ``install_help(window, topic)`` — a toolbar button with a section menu plus an
   application-wide F1 shortcut;
 * ``show_help(parent, topic, section)`` — a section list + text browser dialog.
@@ -48,18 +48,6 @@ from llc_design.i18n import catalogue, current_language, t
 
 REPO_SLUG = "yangshuai2022-star/power-design-toolkit"
 REPO_ROOT = Path(__file__).resolve().parents[2]
-
-# Single source of truth for how users can reach the author.  Keep in sync with
-# llc_design/gui/updater.py (toolbar) and README.md.
-CONTACT_AUTHOR = "杨帅"
-CONTACT_AUTHOR_EN = "Yang Shuai"
-CONTACT_EMAIL = "maileyang@qq.com"
-CONTACT_WECHAT = "maileyang"
-CONTACT_BLOG = "开关电源仿真与实用设计"
-
-# WeChat official-account QR code, shipped inside the package so the help
-# dialog works from a PyInstaller bundle as well as from a source checkout.
-CONTACT_QR_FILE = Path(__file__).resolve().parents[1] / "data" / "wechat_official_account.jpg"
 
 
 @dataclass(frozen=True)
@@ -657,7 +645,7 @@ FRA Loop Designer   基于实测频响（Bode100/SIMPLIS/通用）做控制器�
             "每个工作区的帮助里有什么",
             """每个工作区的帮助都包含：快速上手、页面与参数说明、
 **实现说明**（算法与系数约定到底是怎么算的）、模型边界与已知限制、
-快捷键与操作、联系方式。
+快捷键与操作、版本与许可说明。
 
 如果某一步看不明白，或结果与实测/理论不符，建议直接看「实现说明」，
 再对照「模型边界」确认该结论在不在模型能力范围内。
@@ -667,10 +655,9 @@ FRA Loop Designer   基于实测频响（Bode100/SIMPLIS/通用）做控制器�
 
         HelpSection(
             "通用提示",
-            """* 每个工作区工具栏右侧有「帮助」（F1）、联系方式与「检查更新」。
-* 更新检查在启动后静默执行一次，有新版本时才提示；可记住并忽略某版本。
-* 「功能选择」可随时回到本页；各工作区窗口不会因切换而丢失状态。
-* 工程问题欢迎直接发邮件讨论（见「联系方式与支持」）。
+            """* 按 F1 打开帮助，查看操作步骤、计算方法与模型边界。
+* 选择「功能选择」返回本页，切换工作区时会保留其他窗口的设计状态。
+* 复核计算结果前，先确认输入单位、拓扑和运行模式与算例一致。
 """,
             key="selector.general_tips",
         ),
@@ -707,7 +694,7 @@ F4            LLC：显示/隐藏设计参数面板
 F8            LLC：显示/隐藏运行日志
 F9            LLC：专注模式（隐藏参数与日志）
 Ctrl+R        LLC：运行当前页面对应的分析
-工具栏        各工作区顶部：切换工作区、运行/重算、导出、帮助、联系方式、更新检查
+工具栏        各工作区顶部：切换工作区、运行/重算、导出、帮助
 """,
     key="common.shortcuts",
 )
@@ -730,45 +717,15 @@ _LANGUAGE = HelpSection(
 )
 
 
-_CONTACT = HelpSection(
-    "联系方式与支持",
-    f"""作者    {CONTACT_AUTHOR} / {CONTACT_AUTHOR_EN}
-邮箱    {CONTACT_EMAIL}
-微信    {CONTACT_WECHAT}
-公众号 / 技术博客  {CONTACT_BLOG}（见下方二维码，微信扫码关注）
-
-有不懂的地方、拿不准的取舍，或者发现结果与实测/理论不符，
-欢迎**直接发邮件**给我。工程问题往往要结合具体拓扑、工况和波形才能判断，
-讨论和研究通常比读文档更快，我也很希望知道设计工具在真实项目里卡在哪里。
-
-发邮件时建议附上：
-
-  1. 工作区与版本号（帮助 → 关于，或工具栏「检查更新」旁显示的版本）
-  2. 关键输入参数（可截图设计参数面板）
-  3. 现象：期望结果 vs 实际结果，最好带截图或导出的 CSV/JSON
-  4. 如果是实测相关（尤其 FRA），请说明测量方式、注入点与是否含当前控制器
-
-常见的「看起来不对」其实属于模型边界而不是缺陷，例如 FHA 远离谐振点、
-采样 Ms/Mt 落在扫描点之间、Complete Loop 没填真实 C_old；
-这些在对应工作区的「模型边界与已知限制」里都有说明。
-""",
-    key="common.contact",
-)
-
 _ABOUT = HelpSection(
     "关于",
     f"""电源设计工具箱 Power Design Toolkit V{__version__}
-工具设计人：杨帅
-邮箱  {CONTACT_EMAIL}
-微信  {CONTACT_WECHAT}
-公众号  {CONTACT_BLOG}
 
 LLC / PFC / Vienna 设计、数字控制工具与 FRA 环路设计。
-许可证：GNU GPL v3。
+许可证：GNU GPL v3。版权与许可详情见随附的 COPYRIGHT.md 和 LICENSE。
 
 本软件为工程设计辅助工具。所有结果都建立在各组工作区「模型边界与已知限制」
 中写明的模型与假设之上；发送到硬件前必须按项目流程完成实测验证。
-有问题欢迎直接发邮件讨论。
 """,
     key="common.about",
 )
@@ -782,7 +739,7 @@ def help_topic(key: str) -> HelpTopic:
         topic.key,
         topic.heading,
         topic.intro,
-        topic.sections + (_SHORTCUTS, _LANGUAGE, _CONTACT, _ABOUT),
+        topic.sections + (_SHORTCUTS, _LANGUAGE, _ABOUT),
         topic.docs,
     )
 
@@ -810,14 +767,10 @@ def _format_body(text: str) -> str:
 
     Bodies are shown inside ``<pre>`` so column-aligned tables survive, which
     means they are escaped first and then only a deliberately tiny markup set is
-    applied: ``**bold**`` and the contact e-mail address.
+    applied: ``**bold**``.
     """
     escaped = _escape(text)
-    bolded = re.sub(r"\*\*([^*\n]+?)\*\*", r"<b>\1</b>", escaped)
-    return bolded.replace(
-        CONTACT_EMAIL,
-        f'<a href="mailto:{CONTACT_EMAIL}">{CONTACT_EMAIL}</a>',
-    )
+    return re.sub(r"\*\*([^*\n]+?)\*\*", r"<b>\1</b>", escaped)
 
 
 class HelpDialog(QDialog):
@@ -876,21 +829,14 @@ class HelpDialog(QDialog):
                 + _escape(t("此章节暂无当前语言的正文译文，以下显示原文。"))
                 + "</p>"
             )
+        if item.key == "common.about":
+            body_text = body_text.replace("{version}", __version__)
         body = _format_body(body_text)
-        qr = ""
-        if item.title == _CONTACT.title and CONTACT_QR_FILE.exists():
-            qr = (
-                "<div style='margin-top:10px;'>"
-                f"<img src='{CONTACT_QR_FILE.as_uri()}' width='220' height='220'><br>"
-                f"微信公众号：{CONTACT_BLOG}（微信扫码关注）"
-                "</div>"
-            )
         self.browser.setHtml(
             f"<h2>{_escape(title)}</h2>"
             f"{note}"
             "<pre style='font-family:inherit;white-space:pre-wrap;'>"
             f"{body}</pre>"
-            f"{qr}"
         )
 
 
@@ -931,10 +877,7 @@ class HelpButton(QToolButton):
         self._window = window
         self._topic = topic
         self.setText("帮助")
-        self.setToolTip(
-            "本工作区使用说明、实现说明与模型边界（F1）\n"
-            f"有问题可直接发邮件：{CONTACT_EMAIL}"
-        )
+        self.setToolTip(t("本工作区使用说明、实现说明与模型边界（F1）"))
         self.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
 
         menu = QMenu(self)
@@ -943,7 +886,7 @@ class HelpButton(QToolButton):
         menu.addAction(quick)
         menu.addSeparator()
         for section_item in content.sections[1:]:
-            if section_item.title in {"快捷键与操作", "联系方式与支持", "关于"}:
+            if section_item.title in {"快捷键与操作", "关于"}:
                 continue
             action = QAction(section_item.title, self)
             action.triggered.connect(
@@ -954,7 +897,7 @@ class HelpButton(QToolButton):
         for label, title in (
             ("实现说明（算法与系数约定）", "实现说明"),
             ("模型边界与已知限制", "模型边界与已知限制"),
-            ("联系方式与支持", "联系方式与支持"),
+            ("关于", "关于"),
         ):
             action = QAction(label, self)
             action.triggered.connect(
@@ -1000,10 +943,6 @@ def install_help(window, topic: str) -> HelpButton:
 
 
 __all__ = [
-    "CONTACT_BLOG",
-    "CONTACT_EMAIL",
-    "CONTACT_QR_FILE",
-    "CONTACT_WECHAT",
     "HELP_TOPICS",
     "HelpButton",
     "HelpDialog",

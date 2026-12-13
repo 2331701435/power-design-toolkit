@@ -121,10 +121,16 @@ def test_every_workspace_installs_a_help_button_and_f1_shortcut():
     for name, window in windows.items():
         buttons = [b for b in window.findChildren(QToolButton) if b.text() == "帮助"]
         assert len(buttons) == 1, name
-        assert buttons[0].menu() is not None and buttons[0].menu().actions(), name
+        assert window.findChild(qt_widgets.QWidget, "author_contact_strip") is None, name
+        assert "@" not in buttons[0].toolTip(), name
+        menu = buttons[0].menu()
+        assert menu is not None and menu.actions(), name
+        actions = [a.text() for a in menu.actions()]
+        assert "联系方式与支持" not in actions and "关于" in actions, name
         shortcuts = [a.shortcut().toString() for a in window.actions() if a.text() == "帮助"]
         assert "F1" in shortcuts, name
 
+    assert controller.power_stage_window.findChild(qt_widgets.QWidget, "author_contact_strip") is None
     dialog = WorkspaceSelectionDialog()
     texts = [b.text() for b in dialog.findChildren(qt_widgets.QPushButton)]
     assert any("帮助" in text and "F1" in text for text in texts)
@@ -134,55 +140,37 @@ def test_every_workspace_installs_a_help_button_and_f1_shortcut():
     app.processEvents()
 
 
-def test_contact_details_are_present_in_help_and_match_the_readme():
-    from pathlib import Path
-
-    from llc_design.gui.help import CONTACT_AUTHOR, CONTACT_BLOG, CONTACT_EMAIL, CONTACT_QR_FILE, CONTACT_WECHAT, help_topic
-
-    assert CONTACT_EMAIL == "maileyang@qq.com"
-    assert CONTACT_AUTHOR == "杨帅"
-    assert CONTACT_WECHAT == "maileyang"
-    assert CONTACT_BLOG == "开关电源仿真与实用设计"
-
-    # Every workspace help must expose the contact block, including the
-    # "just send me an email" invitation that makes it actionable.
-    for key in ("selector", "llc", "pfc", "control", "fra"):
-        body = "\n".join(section.body for section in help_topic(key).sections)
-        assert CONTACT_EMAIL in body, key
-        assert CONTACT_AUTHOR in body, key
-        assert CONTACT_WECHAT in body, key
-        assert CONTACT_BLOG in body, key
-        assert "直接发邮件" in body, key
-        titles = [section.title for section in help_topic(key).sections]
-        assert "联系方式与支持" in titles, key
-
-    # The QR code must exist in the package (and be declared as package data)
-    # or the packaged build would show help without it.
-    assert CONTACT_QR_FILE.exists(), CONTACT_QR_FILE
-    raw = CONTACT_QR_FILE.read_bytes()
-    assert raw[:3] == b"\xff\xd8\xff", "contact QR is not a JPEG"
-    assert len(raw) > 2000
-
-    pyproject = (Path(__file__).resolve().parents[2] / "pyproject.toml").read_text(encoding="utf-8")
-    assert '"llc_design.data" = ["*.json", "*.jpg"]' in pyproject
-
-    readme = (Path(__file__).resolve().parents[2] / "README.md").read_text(encoding="utf-8")
-    assert CONTACT_EMAIL in readme and CONTACT_WECHAT in readme and CONTACT_BLOG in readme
-    assert "wechat_official_account.jpg" in readme
-
-
-def test_help_dialog_embeds_the_contact_qr_code():
+@pytest.mark.parametrize("language", ["zh-Hans", "en", "ja", "ko"])
+def test_help_and_about_show_license_without_personal_promotions(language):
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
     qt_widgets = pytest.importorskip("PySide6.QtWidgets")
-    from llc_design.gui.help import CONTACT_QR_FILE, HelpDialog
+    from llc_design import __version__
+    from llc_design.gui.help import HELP_TOPICS, HelpDialog, help_topic
+    from llc_design.gui.i18n_ui import about_text
+    from llc_design.i18n import set_language
 
     app = _qapp(qt_widgets)
-    dialog = HelpDialog(None, "llc", "联系方式与支持")
-    html = dialog.browser.toHtml()
-    assert CONTACT_QR_FILE.as_uri() in html
-    assert "mailto:maileyang@qq.com" in html
-    dialog.close()
-    app.processEvents()
+    previous = set_language(language, notify=False)
+    try:
+        for key in HELP_TOPICS:
+            dialog = HelpDialog(None, key, "关于")
+            try:
+                for about in (dialog.browser.toPlainText(), about_text()):
+                    assert "GPL v3" in about and "COPYRIGHT.md" in about
+                    assert __version__ in about and "{version}" not in about
+                    assert not any(name in about for name in ("杨帅", "Yang Shuai", "maileyang"))
+                for row, section in enumerate(help_topic(key).sections):
+                    dialog.section_list.setCurrentRow(row)
+                    assert section.key != "common.contact"
+                    html = dialog.browser.toHtml()
+                    for marker in ("mailto:", "wechat_official_account", "杨帅", "Yang Shuai", "maileyang"):
+                        assert marker not in html, (key, section.key, marker)
+            finally:
+                dialog.close()
+                dialog.deleteLater()
+        app.processEvents()
+    finally:
+        set_language(previous, notify=False)
 
 
 def test_help_rendering_converts_markup_and_leaves_no_stray_asterisks():

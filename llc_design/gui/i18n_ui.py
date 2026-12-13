@@ -288,13 +288,9 @@ def install_language_selector(window) -> QToolButton:
 
 
 ABOUT_SOURCE = """电源设计工具箱 Power Design Toolkit V{version}
-工具设计人：杨帅
-邮箱  maileyang@qq.com
-微信  maileyang
-公众号 / 技术博客  开关电源仿真与实用设计
 
 LLC / PFC / Vienna 设计、数字控制工具与 FRA 环路设计。
-许可证：GNU GPL v3。
+许可证：GNU GPL v3。版权与许可详情见随附的 COPYRIGHT.md 和 LICENSE。
 """
 
 

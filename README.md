@@ -2,13 +2,17 @@
 
 面向电力电子设计的开源工程工具，覆盖功率级、LLC、DAB、PFC、磁件、数字控制、频率响应分析（FRA）、C99 导出与可选开关仿真。桌面、命令行和已有 Web/MCP 接口复用确定性的 Python 计算内核。
 
-**本页对应用户 fork 的 `feat/topology-expansion` 源码分支。** 本分支新增独立的 **T22 同步 Buck、T23 四开关非反相 Buck-Boost、T24 有源钳位反激**；保留原 T01 二极管 Buck 和旧项目身份。原作者仓库与 `main` 不在此次改动范围。本 fork 的 Windows 独立预发布使用 `desktop-v9.9.0-topology-alpha.1` 等单独标签；是否已有安装附件及其实际验证范围，以[发布页](https://github.com/2331701435/power-design-toolkit/releases)为准。预发布仍保留模型与硬件验证边界，macOS 本轮不提供新增安装包。也可按下方步骤安装此分支源码。
+**本页对应用户 fork 的 `feat/topology-expansion` 源码分支。** 本分支新增独立的 **T22 同步 Buck、T23 四开关非反相 Buck-Boost、T24 有源钳位反激**；保留原 T01 二极管 Buck 和旧项目身份。上游仓库与 `main` 不在此次改动范围。本 fork 的 Windows 独立预发布使用 `desktop-v9.9.0-topology-alpha.2` 等单独标签；是否已有安装附件及其实际验证范围，以[发布页](https://github.com/2331701435/power-design-toolkit/releases)为准。预发布仍保留模型与硬件验证边界，macOS 本轮不提供新增安装包。也可按下方步骤安装此分支源码。
 
-[中文文档索引](docs/README.md) · [原英文 README（完整保留）](README.en.md) · [三种新增拓扑的审查与验证记录](docs/TOPOLOGY_EXPANSION_REVIEW.md) · [原作者仓库](https://github.com/yangshuai2022-star/power-design-toolkit) · [GPL-3.0 许可证](LICENSE)
+[中文文档索引](docs/README.md) · [英文 README](README.en.md) · [三种新增拓扑的审查与验证记录](docs/TOPOLOGY_EXPANSION_REVIEW.md) · [上游仓库](https://github.com/yangshuai2022-star/power-design-toolkit) · [GPL-3.0 许可证](LICENSE)
 
 ## Windows 独立运行包
 
-到本 fork 的发布页选择 **Windows 拓扑扩展预发布**，下载实际列出的 Windows x64 ZIP。校验 SHA-256 后完整解压，保留同目录依赖并运行其中的 EXE，无需另装 Python。不要把 GitHub 自动生成的 Source code 压缩包当作可执行安装包。上游原版安装包不含本分支新增拓扑；以附件内的 fork 来源记录、完整提交号和自检证明识别版本。
+[Windows x64 拓扑扩展版下载](https://github.com/2331701435/power-design-toolkit/releases/tag/desktop-v9.9.0-topology-alpha.2) · [安装与恢复说明](docs/FORK_WINDOWS_RELEASE.md)
+
+- **安装版**　下载文件名以 `-Setup.exe` 结尾的安装程序。安装到当前用户的程序目录，可从开始菜单启动，可选桌面快捷方式。
+- **便携版**　下载 `PowerDesignToolkit-Fork-Windows-x64-topology-alpha.2.zip` 并完整解压，保留 `_internal` 目录，双击 `PowerDesignToolkit-Fork.exe`。两种方式都无需另装 Python。
+- **恢复旧项目**　功率级设计覆盖保存时，在项目旁的 `文件名.json.backups` 文件夹中保留旧版本。选择“打开备份”重算，确认后再保存。损坏文件或未知版本请保留原件，将当前设计另存到新路径。
 
 未签名的测试程序可能显示 Windows 来源提示。先核对来源及校验值；应用验证不代替电路实测。每次预发布的实际 Windows 版本、打包检查和仍未验证事项以对应发布说明为准。
 
@@ -134,7 +138,7 @@ python -m power_stage_design examples/power_stage_design/buck-loop.json --report
 
 安装后的 `power-stage-design` 接受相同参数。`--report` 必须带已保存的功率级项目 JSON，不接受 LLC/TTPL 会话文件。桌面入口省略 `--report`，打开项目后重新计算，选择各器件查看波形/应力，再保存项目或导出当前报告。修改参数会使旧结果失效；历史报告或保存的哈希不代替新计算。
 
-根目录的 [LLC工具.bat](LLC工具.bat) 与 [LLC工具.command](LLC工具.command) 是 Python 源码启动脚本。原作者[已发布版本](https://github.com/yangshuai2022-star/power-design-toolkit/releases)中的桌面包具有各自版本范围，**不能据此认为包含本分支的 T22/T23/T24**。
+根目录的 [LLC工具.bat](LLC工具.bat) 与 [LLC工具.command](LLC工具.command) 是 Python 源码启动脚本。上游[已发布版本](https://github.com/yangshuai2022-star/power-design-toolkit/releases)中的桌面包具有各自版本范围，**不能据此认为包含本分支的 T22/T23/T24**。
 
 ### 可选接口与开发环境
 
@@ -206,9 +210,9 @@ docs/                  模型、架构、来源、验证与部署说明
 
 现有 LLC/PFC/控制/FRA 界面与帮助支持中、英、日、韩；功率级新表单以简体中文及稳定的英文拓扑标识为主，未宣称完整多语言覆盖。`Bode`、`H(z)`、`C99`、`Kp`、`PM`、`GM` 等工程标识保留原名。
 
-## 作者、反馈与许可证
+## 反馈与许可证
 
-原作者：**杨帅（Yang Shuai）**。原项目 GitHub：[yangshuai2022-star/power-design-toolkit](https://github.com/yangshuai2022-star/power-design-toolkit)；邮箱 `maileyang@qq.com`；微信 `maileyang`；技术公众号“开关电源仿真与实用设计”。本仓库是 [2331701435 的公开 fork](https://github.com/2331701435/power-design-toolkit)，当前分支的拓扑扩展与说明在此维护。
+版权及修改记录见 [COPYRIGHT.md](COPYRIGHT.md)。
 
 反馈问题时请提供分支/提交、工作区与拓扑、可复算输入、预期与实际结果，以及相关导出或截图。不要提交公司资料或其他无权公开的数据。
 
