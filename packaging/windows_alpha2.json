@@ -1,0 +1,69 @@
+{
+  "artifacts": {
+    "evidence": "37e8bb3fab5dfe28b08a51d264650e331643134b38b57efe87ca65a034691958",
+    "tests-core": "897b3343927a3ef326a9460afaa85c0ad17feb87676ffc3700ae7cf146603a7e",
+    "tests-layout": "5fa569785bf6abe27bd4b5f77d5334695ef82ad6fd8febcbe7c2f76e7087b273",
+    "tests-packaging": "61a4018cb97fe7d0070d13c7d222256db6640becc299b4bd0768f50dabf1593e",
+    "x64": "218bd2c5e135e1eea90fff70812cd6254ebca9ad96d0d9eadb4c6cb01f02545b"
+  },
+  "assets": {
+    "FORK_RELEASE.json": {
+      "digest": "sha256:c5686c06221150206e57caa5884e737dd513fa201a56fad816482af6852a6f5e",
+      "size": 2334
+    },
+    "PowerDesignToolkit-Fork-Windows-x64-topology-alpha.2-Setup.exe": {
+      "digest": "sha256:1b3df5d6b0a2eb7dcf3d4745680585787049943ee3ffc35311ea6cec0994be51",
+      "size": 129049724
+    },
+    "PowerDesignToolkit-Fork-Windows-x64-topology-alpha.2.zip": {
+      "digest": "sha256:a79fd941f37b6adae05aa0028d4b57aba6903a8bb82006cf1085a8859201ba2d",
+      "size": 145414194
+    },
+    "SHA256SUMS.txt": {
+      "digest": "sha256:31aaa46ea5bc1a9e2bdb0bfe6c7a68d661848308fc64d2e45a71e180e153d5ba",
+      "size": 616
+    },
+    "archive-proof-Windows.json": {
+      "digest": "sha256:7ce476533313ed00eaa3985cab48b8013be6afb93d59588d5ea11c05fab32205",
+      "size": 1180
+    },
+    "bundle-proof-Windows.json": {
+      "digest": "sha256:fa793a67eb13c68ccad8c1e7232281301153e7c7c3df68b4aed4d3a5f5ee3848",
+      "size": 89434
+    },
+    "installer-proof-Windows.json": {
+      "digest": "sha256:3aac65058c53bc98bd8bca44f7a5387d7e8bf6e1f50c1ddccac2866c177a3bda",
+      "size": 1348
+    }
+  },
+  "attempt": 1,
+  "installed_files": 1443,
+  "run": 49090858796,
+  "source": "c57a801d6fb1c79685aa2b78fc186032cb497da9",
+  "tests": {
+    "groups": {
+      "tests-core": {
+        "errors": 0,
+        "failures": 0,
+        "skipped": 1,
+        "tests": 794
+      },
+      "tests-layout": {
+        "errors": 0,
+        "failures": 0,
+        "skipped": 0,
+        "tests": 147
+      },
+      "tests-packaging": {
+        "errors": 0,
+        "failures": 0,
+        "skipped": 0,
+        "tests": 20
+      }
+    },
+    "passed": 960,
+    "skipped": 1,
+    "total": 961
+  },
+  "tree": "ec90d28067d8810ae7b01edee68e02a90066ea95"
+}
