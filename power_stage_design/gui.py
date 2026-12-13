@@ -1334,16 +1334,16 @@ class PowerStageMainWindow(QMainWindow):
         event=threading.Event();self._cancel_events.append(event)
         self._active_open_token=token;self._open_cancel_event=event
         def compute():
-            try:return token,read_project(path,cancelled=event.is_set),None
-            except (ValueError,OSError,InterruptedError) as exc:return token,None,str(exc)
+            try:return token,path,read_project(path,cancelled=event.is_set),None
+            except (ValueError,OSError,InterruptedError) as exc:return token,path,None,str(exc)
         worker=FunctionWorker(compute);key=("open",token);self._jobs[key]=worker
-        worker.signals.result.connect(lambda payload:self._on_project_opened(payload,path) if self._job_current(key,worker) else None);worker.signals.error.connect(self._background_error)
+        worker.signals.result.connect(lambda payload:self._on_project_opened(payload) if self._job_current(key,worker) else None);worker.signals.error.connect(self._background_error)
         worker.signals.finished.connect(lambda:self._release_job(key,event))
         self.status.setText("正在校验并重算项目；校验成功后替换当前设计。")
         worker.start(self._pool)
 
-    def _on_project_opened(self,payload,path):
-        token,value,error=payload
+    def _on_project_opened(self,payload):
+        token,path,value,error=payload
         if self._closing or token!=(self._generation,self._loop_generation,self._sweep_generation):return
         self._active_open_token=None
         if error:
